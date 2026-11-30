@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RESPAWN | Jackpot</title>
+<style>
+:root {
+ --gold:#f4c75e; --dark:#08090d; --panel:#15151d;
+ --red:#ff375f; --green:#62e6a5;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;color:white;background:radial-gradient(ellipse at top,#382817,#101119 40%,#08090d);
+ font-family:Arial,Segoe UI,sans-serif;min-height:100vh
+}
+header{padding:22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff15}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:50px;height:50px;border:2px solid var(--gold);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:27px;font-weight:1000;box-shadow:0 0 25px #f4c75e35}
+.brandname{font-size:22px;font-weight:1000;letter-spacing:3px}
+.brandname span{color:var(--gold)}
+.subbrand{font-size:10px;letter-spacing:3px;color:#999;margin-top:3px}
+.header-right{color:var(--gold);font-size:12px;letter-spacing:2px;font-weight:bold}
+main{max-width:1150px;margin:auto;padding:25px 16px}
+.hero{text-align:center;margin:15px 0 25px}
+.eyebrow{color:var(--gold);letter-spacing:5px;font-size:12px;font-weight:bold}
+.hero h1{font-size:clamp(28px,5vw,55px);margin:12px 0;font-weight:1000}
+.hero h1 em{color:var(--gold);font-style:normal}
+.hero p{color:#aaa}
+.layout{display:grid;grid-template-columns:1.5fr .8fr;gap:22px}
+.panel{background:linear-gradient(145deg,#191a22,#101117);border:1px solid #ffffff14;border-radius:22px;padding:22px;box-shadow:0 15px 50px #0007}
+.wheel-panel{text-align:center;overflow:hidden}
+.section-title{font-size:13px;color:var(--gold);letter-spacing:2px;font-weight:900;margin:0 0 15px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tier{border:1px solid #ffffff20;border-radius:14px;padding:14px 8px;cursor:pointer;background:#ffffff05;transition:.2s}
+.tier.active,.tier:hover{border-color:var(--gold);background:#f4c75e12;box-shadow:0 0 20px #f4c75e20}
+.tier strong{display:block;color:var(--gold);font-size:20px}
+.tier span{display:block;color:#aaa;font-size:12px;margin-top:5px}
+.tier b{display:block;margin-top:8px;font-size:11px}
+.balance-row{display:flex;justify-content:space-between;align-items:center;margin-top:17px;border:1px solid #ffffff15;border-radius:12px;padding:13px}
+.balance-row label{color:#aaa;font-size:12px}
+.balance-row strong{color:var(--gold);font-size:18px}
+.wheel-wrap{width:min(440px,90vw);aspect-ratio:1;margin:20px auto;position:relative;filter:drop-shadow(0 0 24px #e6b84922)}
+#wheel{width:100%;height:100%;border-radius:50%;border:8px solid #d5ad4a;box-shadow:inset 0 0 0 5px #342817,0 0 0 4px #6b5124;transition:transform 6s cubic-bezier(.08,.72,.08,1)}
+.pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);z-index:5;width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-top:36px solid #fff3bb;filter:drop-shadow(0 3px 6px #000)}
+.center-logo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:105px;height:105px;border-radius:50%;background:radial-gradient(circle,#262626,#080808);border:5px solid var(--gold);box-shadow:0 0 25px #f4c75e66;display:grid;place-items:center;text-align:center;z-index:2;font-weight:1000}
+.center-logo span{color:var(--gold);font-size:24px}
+.center-logo small{font-size:8px;letter-spacing:2px}
+.spinbtn{border:0;border-radius:14px;padding:17px 45px;background:linear-gradient(110deg,#f8d879,#b98324);color:#18120a;font-weight:1000;font-size:16px;letter-spacing:2px;box-shadow:0 8px 30px #f4c75e30;cursor:pointer;transition:.2s}
+.spinbtn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.spinbtn:disabled{opacity:.45;cursor:not-allowed}
+.wheel-note{font-size:12px;color:#888;margin-top:12px}
+.muted{color:#999;font-size:12px}
+.admin-toggle{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.smallbtn{background:#242630;border:1px solid #ffffff20;color:#ddd;padding:9px 12px;border-radius:9px;cursor:pointer}
+.admin{display:none;border-top:1px solid #ffffff15;padding-top:20px;margin-top:18px}
+.admin.open{display:block}
+.prize-row{display:grid;grid-template-columns:1.3fr .7fr .6fr;gap:6px;margin-bottom:8px}
+.prize-row input{min-width:0;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px}
+.prize-row .pct{color:var(--gold)}
+.total{font-size:12px;margin:12px 0;color:#aaa}
+.total.bad{color:var(--red)}
+.savebtn{width:100%;border:1px solid var(--gold);background:#f4c75e16;color:var(--gold);padding:11px;border-radius:10px;cursor:pointer;font-weight:800}
+.addbtn{width:100%;margin-top:8px}
+.history{margin-top:22px}
+.history-list{max-height:210px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.history-item{padding:10px;border-radius:10px;background:#ffffff06;display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.history-item small{color:#888}
+.overlay{position:fixed;inset:0;background:#030308ed;display:none;place-items:center;z-index:30;padding:20px}
+.overlay.show{display:grid}
+.winbox{max-width:540px;width:100%;text-align:center;background:radial-gradient(circle at 50% 0,#44351c,#121219 65%);border:2px solid var(--gold);border-radius:25px;padding:32px;box-shadow:0 0 80px #f4c75e33}
+.winlabel{letter-spacing:5px;color:var(--gold);font-weight:900;font-size:12px}
+.winbox h2{font-size:clamp(28px,6vw,50px);margin:14px 0;text-shadow:0 0 22px #f4c75e55}
+.winbox p{color:#bbb}
+.winbox.jackpot{animation:pulse 1.1s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 35px #f4c75e55}to{box-shadow:0 0 100px #f4c75eaa}}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:31;animation:fall 3s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+.footer{text-align:center;color:#666;font-size:11px;margin-top:28px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.header-right{display:none}.panel{padding:17px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="brand">
+<div class="logo">R</div>
+<div>
+<div class="brandname">RE<span>SPAWN</span></div>
+<div class="subbrand">PLAY. COMPETE. RESPAWN.</div>
+</div>
+</div>
+<div class="header-right">REWARD JACKPOT</div>
+</header>
+
+<main>
+<div class="hero">
+<div class="eyebrow">YOUR BALANCE. YOUR CHANCE.</div>
+<h1>REWARD <em>JACKPOT</em></h1>
+<p>Every spin wins. The next reward could be legendary.</p>
+</div>
+
+<div class="layout">
+<section class="panel wheel-panel">
+<h3 class="section-title">SELECT YOUR TOP-UP</h3>
+
+<div class="tiers" id="tiers">
+<div class="tier active" data-spins="1">
+<strong>450</strong><span>Balance</span><b>1 SPIN</b>
+</div>
+<div class="tier" data-spins="2">
+<strong>700</strong><span>Balance</span><b>2 SPINS</b>
+</div>
+<div class="tier" data-spins="5">
+<strong>1400</strong><span>Balance</span><b>5 SPINS</b>
+</div>
+</div>
+
+<div class="balance-row">
+<label>SPINS AVAILABLE</label>
+<strong id="spinsLeft">1</strong>
+</div>
+
+<div class="wheel-wrap">
+<div class="pointer"></div>
+<canvas id="wheel" width="900" height="900"></canvas>
+<div class="center-logo">
+<div><span>R</span><br><small>RESPAWN</small></div>
+</div>
+</div>
+
+<button id="spin" class="spinbtn">SPIN NOW</button>
+<div class="wheel-note">100% REWARDS • NO HARD LUCK</div>
+</section>
+
+<aside class="panel">
+<div class="admin-toggle">
+<h3 class="section-title">REWARD CONTROL</h3>
+<button class="smallbtn" id="toggleAdmin">EDIT ODDS ⚙</button>
+</div>
+
+<p class="muted">Edit prize names, values, colors and winning percentages.</p>
+
+<div class="admin" id="admin">
+<div id="prizeEditor"></div>
+<div class="total" id="total"></div>
+<button class="savebtn" id="save">SAVE PRIZES & ODDS</button>
+<button class="smallbtn addbtn" id="add">+ ADD PRIZE</button>
+</div>
+
+<div class="history">
+<h3 class="section-title">RECENT WINS</h3>
+<div id="history" class="history-list">
+<div class="muted">No spins yet.</div>
+</div>
+</div>
+
+<div style="margin-top:15px;display:flex;justify-content:space-between;align-items:center">
+<label class="muted"><input id="sound" type="checkbox" checked> Sound effects</label>
+<button class="smallbtn" id="clearHistory">Clear history</button>
+</div>
+</aside>
+</div>
+
+<div class="footer">RESPAWN GAMING CAVE • REWARD SPIN</div>
+</main>
+
+<div class="overlay" id="overlay">
+<div class="winbox" id="winbox">
+<div class="winlabel">REWARD UNLOCKED</div>
+<h2 id="winTitle">YOU WON!</h2>
+<p id="winDesc"></p>
+<button class="spinbtn" id="close">CONTINUE</button>
+</div>
+</div>
+
+<script>
+const DEFAULTS=[
+{name:"30 BALANCE",value:"30 SYP BONUS BALANCE",odds:30,color:"#273a59",type:"normal"},
+{name:"50 BALANCE",value:"50 SYP BONUS BALANCE",odds:25,color:"#3d3158",type:"normal"},
+{name:"100 BALANCE",value:"100 SYP BONUS BALANCE",odds:20,color:"#245b51",type:"normal"},
+{name:"30 MINUTES",value:"30 MIN FREE PLAY",odds:12,color:"#8a5a26",type:"medium"},
+{name:"FREE DRINK",value:"A FREE DRINK",odds:8,color:"#773044",type:"medium"},
+{name:"1 HOUR",value:"1 HOUR FREE PLAY",odds:4,color:"#926d18",type:"big"},
+{name:"2 HOURS",value:"2 HOURS FREE PLAY",odds:1,color:"#b52235",type:"jackpot"}
+];
+
+let prizes=loadPrizes();
+let spinsLeft=1,rotation=0,busy=false,history=[];
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+
+function loadPrizes(){
+try{return JSON.parse(localStorage.getItem("respawn_prizes"))||structuredClone(DEFAULTS)}
+catch{return structuredClone(DEFAULTS)}
+}
+
+function drawWheel(){
+let n=prizes.length;
+if(!n)return;
+let step=2*Math.PI/n;
+ctx.clearRect(0,0,900,900);
+
+for(let i=0;i<n;i++){
+let start=-Math.PI/2+i*step;
+ctx.beginPath();
+ctx.moveTo(450,450);
+ctx.arc(450,450,430,start,start+step);
+ctx.closePath();
+ctx.fillStyle=prizes[i].color||"#333";
+ctx.fill();
+ctx.strokeStyle="#f2cb66";
+ctx.lineWidth=5;
+ctx.stroke();
+
+ctx.save();
+ctx.translate(450,450);
+ctx.rotate(start+step/2);
+ctx.textAlign="right";
+ctx.fillStyle="#fff";
+ctx.shadowColor="#000";
+ctx.shadowBlur=6;
+ctx.font="bold 32px Arial";
+ctx.fillText(prizes[i].name,385,10);
+ctx.restore();
+}
+ctx.beginPath();
+ctx.arc(450,450,430,0,Math.PI*2);
+ctx.strokeStyle="#ffe39b";
+ctx.lineWidth=10;
+ctx.stroke();
+}
+
+function pick(){
+let r=Math.random()*100,c=0;
+for(let i=0;i<prizes.length;i++){
+c+=Number(prizes[i].odds);
+if(r<c)return i;
+}
+return prizes.length-1;
+}
+
+function spinOnce(){
+if(busy||spinsLeft<=0)return;
+
+let idx=pick();
+let step=2*Math.PI/prizes.length;
+let targetAngle=(idx+.5)*step;
+let current=rotation%(2*Math.PI);
+let desired=(-targetAngle+2*Math.PI)%(2*Math.PI);
+let delta=(desired-current+2*Math.PI)%(2*Math.PI);
+
+rotation+=Math.PI*2*(5+Math.floor(Math.random()*3))+delta;
+busy=true;
+document.getElementById("spin").disabled=true;
+canvas.style.transform=`rotate(${rotation}rad)`;
+
+if(document.getElementById("sound").checked)spinSound();
+
+setTimeout(()=>{
+busy=false;
+spinsLeft--;
+document.getElementById("spinsLeft").textContent=spinsLeft;
+document.getElementById("spin").disabled=spinsLeft<=0;
+showWin(prizes[idx]);
+record(prizes[idx]);
+},6100);
+}
+
+function showWin(p){
+let ov=document.getElementById("overlay");
+let box=document.getElementById("winbox");
+document.getElementById("winTitle").textContent=p.name;
+document.getElementById("winDesc").textContent=p.value;
+box.classList.remove("jackpot");
+
+if(p.type==="jackpot"){
+box.classList.add("jackpot");
+confetti(140);
+if(document.getElementById("sound").checked)winSound(true);
+}else if(p.type==="big"){
+confetti(55);
+if(document.getElementById("sound").checked)winSound(false);
+}else if(p.type==="medium"){
+confetti(25);
+if(document.getElementById("sound").checked)winSound(false);
+}
+ov.classList.add("show");
+}
+
+function confetti(count){
+for(let i=0;i<count;i++){
+let e=document.createElement("i");
+e.className="confetti";
+e.style.left=Math.random()*100+"vw";
+e.style.background=["#f4c75e","#f8f2d0","#ff375f","#62e6a5","#7d6bff"][Math.floor(Math.random()*5)];
+e.style.animationDuration=(2+Math.random()*2)+"s";
+document.body.appendChild(e);
+setTimeout(()=>e.remove(),4200);
+}
+}
+
+function record(p){
+history.unshift({name:p.name,val:p.value,time:new Date().toLocaleTimeString()});
+history=history.slice(0,20);
+renderHistory();
+}
+
+function renderHistory(){
+let el=document.getElementById("history");
+el.innerHTML=history.length?
+history.map(h=>`<div class="history-item"><span><strong>${esc(h.name)}</strong><br><small>${esc(h.val)}</small></span><small>${h.time}</small></div>`).join("")
+:"<div class='muted'>No spins yet.</div>";
+}
+
+function esc(s){
+return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+function editor(){
+let el=document.getElementById("prizeEditor");
+el.innerHTML=prizes.map((p,i)=>`
+<div class="prize-row">
+<input data-i="${i}" data-k="name" value="${esc(p.name)}" title="Prize label">
+<input data-i="${i}" data-k="odds" class="pct" type="number" min="0" max="100" step="0.1" value="${p.odds}" title="Odds percent">
+<input data-i="${i}" data-k="color" type="color" value="${p.color||"#444444"}" title="Color">
+</div>
+<div style="margin-bottom:8px">
+<input style="width:100%;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px" data-i="${i}" data-k="value" value="${esc(p.value)}" title="Reward description">
+</div>
+`).join("");
+
+el.querySelectorAll("input").forEach(inp=>{
+inp.addEventListener("input",()=>{
+let i=+inp.dataset.i,k=inp.dataset.k;
+prizes[i][k]=k==="odds"?Number(inp.value):inp.value;
+updateTotal();
+});
+});
+updateTotal();
+}
+
+function updateTotal(){
+let sum=prizes.reduce((a,p)=>a+Number(p.odds||0),0);
+let el=document.getElementById("total");
+el.textContent=`TOTAL ODDS: ${sum.toFixed(1)}%`;
+el.classList.toggle("bad",Math.abs(sum-100)>.001);
+}
+
+document.getElementById("toggleAdmin").onclick=()=>{
+document.getElementById("admin").classList.toggle("open");
+};
+
+document.getElementById("save").onclick=()=>{
+let sum=prizes.reduce((a,p)=>a+Number(p.odds||0),0);
+if(Math.abs(sum-100)>.001){
+alert("Odds must total exactly 100%. Current total: "+sum.toFixed(1)+"%");
+return;
+}
+if(prizes.some(p=>!p.name||p.odds<0)){
+alert("Please check prize names and odds.");
+return;
+}
+localStorage.setItem("respawn_prizes",JSON.stringify(prizes));
+drawWheel();
+alert("Saved locally in this browser.");
+};
+
+document.getElementById("add").onclick=()=>{
+prizes.push({name:"NEW PRIZE",value:"Describe reward",odds:0,color:"#555555",type:"normal"});
+editor();
+drawWheel();
+};
+
+document.getElementById("tiers").onclick=e=>{
+let t=e.target.closest(".tier");
+if(!t)return;
+document.querySelectorAll(".tier").forEach(x=>x.classList.remove("active"));
+t.classList.add("active");
+spinsLeft=+t.dataset.spins;
+document.getElementById("spinsLeft").textContent=spinsLeft;
+document.getElementById("spin").disabled=busy||spinsLeft<=0;
+};
+
+document.getElementById("spin").onclick=spinOnce;
+
+document.getElementById("close").onclick=()=>{
+document.getElementById("overlay").classList.remove("show");
+if(spinsLeft>0)document.getElementById("spin").disabled=false;
+};
+
+document.getElementById("clearHistory").onclick=()=>{
+history=[];
+renderHistory();
+};
+
+function spinSound(){
+try{
+let ac=new(window.AudioContext||window.webkitAudioContext)();
+let o=ac.createOscillator(),g=ac.createGain();
+o.type="sawtooth";
+o.frequency.setValueAtTime(180,ac.currentTime);
+o.frequency.exponentialRampToValueAtTime(900,ac.currentTime+1.5);
+g.gain.setValueAtTime(.035,ac.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.6);
+o.connect(g);g.connect(ac.destination);
+o.start();o.stop(ac.currentTime+1.6);
+}catch{}
+}
+
+function winSound(jackpot){
+try{
+let ac=new(window.AudioContext||window.webkitAudioContext)();
+[440,554,659,880].forEach((f,i)=>{
+let o=ac.createOscillator(),g=ac.createGain();
+o.type="sine";
+o.frequency.value=jackpot?f*1.5:f;
+g.gain.setValueAtTime(.06,ac.currentTime+i*.12);
+g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.35);
+o.connect(g);g.connect(ac.destination);
+o.start(ac.currentTime+i*.12);
+o.stop(ac.currentTime+i*.12+.35);
+});
+}catch{}
+}
+
+drawWheel();
+editor();
+</script>
+</body>
+</html>
