@@ -338,6 +338,40 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 
 .admin { display: none; border-top: 1px solid #ffffff15; padding-top: 16px; margin-top: 14px; margin-bottom: 18px; }
 .admin.open { display: block; }
+.admin-subtitle {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--gold);
+  margin: 14px 0 8px;
+}
+.tier-editor-card {
+  background: #0b0c12;
+  border: 1px solid #ffffff16;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+.tier-editor-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tier-field label {
+  display: block;
+  font-size: 11px;
+  color: #aaa;
+  margin-bottom: 4px;
+}
+.tier-field input {
+  width: 100%;
+  background: #141620;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  color: #fff;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
 .prize-row { display: grid; grid-template-columns: 1.3fr .7fr .55fr; gap: 6px; margin-bottom: 8px; }
 .prize-row input {
   min-width: 0;
@@ -616,6 +650,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   .header-right { display: none; }
   .panel { padding: 16px; }
   .reels-window { height: 205px; }
+  .tier-editor-row { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -654,17 +689,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
       </div>
 
       <h3 class="section-title">اختر باقة الشحن</h3>
-      <div class="tiers" id="tiers">
-        <div class="tier active" data-spins="1">
-          <strong>450</strong><span>Balance</span><b>1 SPIN</b>
-        </div>
-        <div class="tier" data-spins="2">
-          <strong>700</strong><span>Balance</span><b>2 SPINS</b>
-        </div>
-        <div class="tier" data-spins="5">
-          <strong>1400</strong><span>Balance</span><b>5 SPINS</b>
-        </div>
-      </div>
+      <div class="tiers" id="tiers"></div>
 
       <div class="balance-row">
         <label>السبينات المتبقية</label>
@@ -700,15 +725,19 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 
     <aside class="panel">
       <div class="admin-toggle">
-        <h3 class="section-title" style="margin:0">التحكم بالجوائز والنسب</h3>
-        <button class="smallbtn" id="toggleAdmin" type="button">تعديل النسب ⚙</button>
+        <h3 class="section-title" style="margin:0">التحكم بالجوائز والنسب والباقات</h3>
+        <button class="smallbtn" id="toggleAdmin" type="button">تعديل الإعدادات ⚙</button>
       </div>
-      <p class="muted">عدل أسماء الجوائز، الوصف، الألوان، ونسب الربح (المجموع يجب أن يساوي 100%).</p>
+      <p class="muted">عدل باقات الشحن (المبلغ وعدد السبينات) أو عدل الجوائز ونسب الربح (المجموع يجب أن يساوي 100%).</p>
 
       <div class="admin" id="admin">
+        <div class="admin-subtitle">تعديل باقات الشحن (المبلغ وعدد السبينات)</div>
+        <div id="tierEditor"></div>
+
+        <div class="admin-subtitle">تعديل الجوائز والنسب</div>
         <div id="prizeEditor"></div>
         <div class="total" id="total"></div>
-        <button class="savebtn" id="save" type="button">حفظ الجوائز والنسب</button>
+        <button class="savebtn" id="save" type="button">حفظ الجوائز والنسب والباقات</button>
         <button class="smallbtn addbtn" id="add" type="button">+ إضافة جائزة</button>
       </div>
 
@@ -816,18 +845,26 @@ const DEFAULTS = [
   { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", icon: "👑" }
 ];
 
+const DEFAULT_TIERS = [
+  { amount: 450, spins: 1, label: "Balance" },
+  { amount: 700, spins: 2, label: "Balance" },
+  { amount: 1400, spins: 5, label: "Balance" }
+];
+
 const HALL_STORAGE_KEY = "respawn_hall_history_v1";
 const PRIZES_STORAGE_KEY = "respawn_prizes_v1";
+const TIERS_STORAGE_KEY = "respawn_tiers_v1";
 const IDB_NAME = "respawn_jackpot_db";
 const IDB_STORE = "hall_records";
 const IDB_KEY = "hall_history";
 
 let prizes = loadPrizes();
+let tiers = loadTiers();
 let hallHistory = loadHallHistoryFromLocal();
 let playerHistory = [];
 let currentPlayer = "";
-let selectedTierSpins = 1;
-let spinsLeft = 1;
+let activeTierIndex = 0;
+let spinsLeft = tiers[0]?.spins || 1;
 let busy = false;
 let pendingSummaryAfterClose = false;
 
@@ -839,6 +876,67 @@ function loadPrizes() {
     }
   } catch {}
   return structuredClone(DEFAULTS);
+}
+
+function loadTiers() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TIERS_STORAGE_KEY));
+    if (Array.isArray(raw) && raw.length === 3) {
+      return raw.map((t, idx) => ({
+        amount: Math.max(0, Number(t.amount) || 0),
+        spins: Math.max(1, Math.floor(Number(t.spins) || DEFAULT_TIERS[idx].spins)),
+        label: String(t.label || "Balance")
+      }));
+    }
+  } catch {}
+  return structuredClone(DEFAULT_TIERS);
+}
+
+function renderTiers() {
+  const el = document.getElementById("tiers");
+  el.innerHTML = tiers.map((t, idx) => `
+    <div class="tier ${idx === activeTierIndex ? "active" : ""}" data-idx="${idx}">
+      <strong>${esc(t.amount)}</strong>
+      <span>${esc(t.label || "Balance")}</span>
+      <b>${esc(t.spins)} ${t.spins === 1 ? "SPIN" : "SPINS"}</b>
+    </div>
+  `).join("");
+}
+
+function renderTierEditor() {
+  const el = document.getElementById("tierEditor");
+  el.innerHTML = tiers.map((t, idx) => `
+    <div class="tier-editor-card">
+      <div class="tier-editor-row">
+        <div class="tier-field">
+          <label>مبلغ الباقة #${idx + 1}</label>
+          <input type="number" min="0" step="1" data-tidx="${idx}" data-tk="amount" value="${esc(t.amount)}">
+        </div>
+        <div class="tier-field">
+          <label>عدد السبينات #${idx + 1}</label>
+          <input type="number" min="1" max="999" step="1" data-tidx="${idx}" data-tk="spins" value="${esc(t.spins)}">
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  el.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const idx = Number(inp.dataset.tidx);
+      const key = inp.dataset.tk;
+      if (key === "amount") {
+        tiers[idx].amount = Math.max(0, Number(inp.value) || 0);
+      } else if (key === "spins") {
+        tiers[idx].spins = Math.max(1, Math.floor(Number(inp.value) || 1));
+      }
+      renderTiers();
+      if (!busy && idx === activeTierIndex) {
+        spinsLeft = tiers[activeTierIndex].spins;
+        document.getElementById("spinsLeft").textContent = spinsLeft;
+        updateSpinButtons();
+      }
+    });
+  });
 }
 
 function normalizeEntry(entry) {
@@ -953,7 +1051,8 @@ function exportHallBackup() {
     exportedAt: new Date().toISOString(),
     totalRecords: hallHistory.length,
     hallHistory,
-    prizes
+    prizes,
+    tiers
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -977,6 +1076,16 @@ function importHallBackupFile(file) {
       if (!importedList) {
         alert("ملف النسخة الاحتياطية غير صالح.");
         return;
+      }
+      if (Array.isArray(parsed.tiers) && parsed.tiers.length === 3) {
+        tiers = parsed.tiers.map((t, idx) => ({
+          amount: Math.max(0, Number(t.amount) || 0),
+          spins: Math.max(1, Math.floor(Number(t.spins) || DEFAULT_TIERS[idx].spins)),
+          label: String(t.label || "Balance")
+        }));
+        localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(tiers));
+        renderTiers();
+        renderTierEditor();
       }
       hallHistory = mergeEntries(hallHistory, importedList);
       saveHallHistory();
@@ -1024,7 +1133,7 @@ function startNewPlayer(focusInput = true) {
   currentPlayer = "";
   const inp = document.getElementById("playerNameInput");
   inp.value = "";
-  spinsLeft = selectedTierSpins;
+  spinsLeft = tiers[activeTierIndex]?.spins || 1;
   document.getElementById("spinsLeft").textContent = spinsLeft;
   updateSpinButtons();
   syncPlayerUI();
@@ -1584,10 +1693,9 @@ document.getElementById("openSummaryBtn").addEventListener("click", openSummaryM
 document.getElementById("tiers").addEventListener("click", e => {
   const tier = e.target.closest(".tier");
   if (!tier || busy) return;
-  document.querySelectorAll(".tier").forEach(x => x.classList.remove("active"));
-  tier.classList.add("active");
-  selectedTierSpins = Number(tier.dataset.spins) || 1;
-  spinsLeft = selectedTierSpins;
+  activeTierIndex = Number(tier.dataset.idx) || 0;
+  renderTiers();
+  spinsLeft = tiers[activeTierIndex]?.spins || 1;
   document.getElementById("spinsLeft").textContent = spinsLeft;
   updateSpinButtons();
 });
@@ -1637,9 +1745,21 @@ document.getElementById("save").addEventListener("click", () => {
     alert("يرجى التحقق من أسماء الجوائز ونسبها.");
     return;
   }
+  tiers = tiers.map((t, idx) => ({
+    amount: Math.max(0, Number(t.amount) || 0),
+    spins: Math.max(1, Math.floor(Number(t.spins) || DEFAULT_TIERS[idx].spins)),
+    label: String(t.label || "Balance")
+  }));
   localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
+  localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(tiers));
+  renderTiers();
+  if (!busy && playerHistory.length === 0) {
+    spinsLeft = tiers[activeTierIndex]?.spins || 1;
+    document.getElementById("spinsLeft").textContent = spinsLeft;
+    updateSpinButtons();
+  }
   initSlotReels();
-  alert("تم حفظ الجوائز والنسب بنجاح.");
+  alert("تم حفظ الجوائز والنسب والباقات بنجاح.");
 });
 
 document.getElementById("add").addEventListener("click", () => {
@@ -1681,6 +1801,9 @@ document.getElementById("clearHallHistory").addEventListener("click", () => {
 });
 
 /* Initial Render */
+document.getElementById("spinsLeft").textContent = spinsLeft;
+renderTiers();
+renderTierEditor();
 initSlotReels();
 renderEditor();
 syncPlayerUI();
