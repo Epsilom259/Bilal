@@ -401,8 +401,8 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   background: #0c0d13;
   border: 1px solid #ffffff18;
   border-radius: 12px;
-  padding: 10px;
-  margin-bottom: 9px;
+  padding: 12px;
+  margin-bottom: 10px;
 }
 .prize-card.grand-card {
   background: linear-gradient(135deg, #2d1e0b, #231119 65%, #121018);
@@ -415,6 +415,37 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   align-items: center;
   margin-bottom: 8px;
   gap: 8px;
+  flex-wrap: wrap;
+}
+.prize-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.no-repeat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #d6d9e6;
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+.no-repeat-toggle.active {
+  color: var(--gold-bright);
+  background: #f4c75e22;
+  border-color: #f4c75e77;
+}
+.no-repeat-toggle input {
+  accent-color: var(--gold);
+  cursor: pointer;
+  margin: 0;
 }
 .grand-tag {
   background: linear-gradient(110deg, #f8d879, #d49b2a);
@@ -429,8 +460,24 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   font-size: 11px;
   font-weight: 700;
 }
-.prize-row { display: grid; grid-template-columns: 1.35fr .7fr .52fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.prize-row { display: grid; grid-template-columns: 1.4fr .72fr .52fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.prize-subgrid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.prize-field label {
+  display: block;
+  font-size: 10px;
+  color: #9aa0b4;
+  margin-bottom: 3px;
+  font-weight: 700;
+}
+.prize-field input,
+.prize-field select,
 .prize-row input {
+  width: 100%;
   min-width: 0;
   background: #090a0f;
   border: 1px solid #ffffff22;
@@ -438,6 +485,27 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   color: white;
   padding: 8px;
   font-size: 12px;
+  font-weight: 700;
+}
+.prize-field select:focus,
+.prize-field input:focus,
+.prize-row input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.icon-picker-wrap {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.icon-picker-wrap select {
+  flex: 1.4;
+}
+.icon-picker-wrap input.custom-icon-input {
+  flex: 0.7;
+  text-align: center;
+  padding: 7px 4px;
+  font-size: 14px;
 }
 .prize-row input[type="color"] {
   height: 33px;
@@ -515,6 +583,15 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   font-size: 10px;
   font-weight: 800;
   margin-left: 6px;
+}
+.tag-cat {
+  display: inline-block;
+  background: #ffffff0f;
+  color: #cfd4e6;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  margin-right: 4px;
 }
 
 .stat-item {
@@ -715,6 +792,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   .slot-cell { height: 74px; }
   .tier-editor-row { grid-template-columns: 1fr; }
   .prize-row { grid-template-columns: 1fr .65fr .48fr auto; }
+  .prize-subgrid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -790,13 +868,13 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <h3 class="section-title" style="margin:0">التحكم بالجوائز والنسب والباقات</h3>
         <button class="smallbtn" id="toggleAdmin" type="button">تعديل الإعدادات ⚙</button>
       </div>
-      <p class="muted">عدل باقات الشحن أو الجوائز ونسب الربح (المجموع يجب أن يساوي 100%). الجائزة الكبرى محمية من الحذف ويمكن تعديلها بالكامل.</p>
+      <p class="muted">عدل باقات الشحن أو الجوائز ونسب الربح (المجموع يجب أن يساوي 100%)، واختر رمز الجائزة ونوعها (رصيد / ساعات / جائزة أخرى) ومنع التكرار. الجائزة الكبرى محمية من الحذف ويمكن تعديلها بالكامل.</p>
 
       <div class="admin" id="admin">
         <div class="admin-subtitle">تعديل باقات الشحن (المبلغ وعدد السبينات)</div>
         <div id="tierEditor"></div>
 
-        <div class="admin-subtitle">تعديل الجوائز والنسب</div>
+        <div class="admin-subtitle">تعديل الجوائز والنسب والرموز والنوعية</div>
         <div id="prizeEditor"></div>
         <div class="total" id="total"></div>
         <button class="savebtn" id="save" type="button">حفظ الجوائز والنسب والباقات</button>
@@ -897,14 +975,37 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 </div>
 
 <script>
+const SYMBOL_OPTIONS = [
+  { icon: "🪙", label: "عملة معدنية" },
+  { icon: "💰", label: "كيس نقود" },
+  { icon: "💎", label: "ماسة / رصيد" },
+  { icon: "💵", label: "ورقة نقدية" },
+  { icon: "⏱️", label: "مؤقت / دقائق" },
+  { icon: "⏳", label: "ساعة رملية" },
+  { icon: "🕰️", label: "ساعة حائط" },
+  { icon: "⚡", label: "ساعة لعب / طاقة" },
+  { icon: "👑", label: "تاج / جاكبوت" },
+  { icon: "🥤", label: "مشروب" },
+  { icon: "🍔", label: "وجبة / سناك" },
+  { icon: "🎁", label: "هدية" },
+  { icon: "🏆", label: "كأس" },
+  { icon: "🎮", label: "لعب / تحكم" }
+];
+
+const CATEGORY_LABELS = {
+  balance: "رصيد",
+  hours: "ساعات",
+  other: "جائزة أخرى"
+};
+
 const DEFAULTS = [
-  { name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", icon: "🪙" },
-  { name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", icon: "💰" },
-  { name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", icon: "💎" },
-  { name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", icon: "⏱️" },
-  { name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", icon: "🥤" },
-  { name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", icon: "⚡" },
-  { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", icon: "👑" }
+  { name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", category: "balance", icon: "🪙", noRepeat: false },
+  { name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", category: "balance", icon: "💰", noRepeat: false },
+  { name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", category: "balance", icon: "💎", noRepeat: false },
+  { name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", category: "hours", icon: "⏱️", noRepeat: false },
+  { name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", category: "other", icon: "🥤", noRepeat: false },
+  { name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", category: "hours", icon: "⚡", noRepeat: false },
+  { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", category: "hours", icon: "👑", noRepeat: false }
 ];
 
 const DEFAULT_TIERS = [
@@ -929,6 +1030,7 @@ let activeTierIndex = 0;
 let spinsLeft = tiers[0]?.spins || 1;
 let busy = false;
 let pendingSummaryAfterClose = false;
+let lastWonPrizeName = null;
 
 function isGrandPrize(prize) {
   if (!prize) return false;
@@ -936,15 +1038,46 @@ function isGrandPrize(prize) {
   return String(prize.name || "").toUpperCase().includes("2 HOUR");
 }
 
+function inferCategory(prize) {
+  if (prize?.category && CATEGORY_LABELS[prize.category]) return prize.category;
+  const txt = `${prize?.name || ""} ${prize?.value || ""}`.toUpperCase();
+  if (txt.includes("BALANCE") || txt.includes("SYP") || txt.includes("رصيد")) return "balance";
+  if (txt.includes("HOUR") || txt.includes("MIN") || txt.includes("ساع") || txt.includes("دقيق")) return "hours";
+  return "other";
+}
+
+function inferIcon(name = "", type = "normal", category = "other") {
+  const up = String(name).toUpperCase();
+  if (type === "jackpot" || up.includes("2 HOUR")) return "👑";
+  if (up.includes("1 HOUR")) return "⚡";
+  if (up.includes("DRINK")) return "🥤";
+  if (category === "hours" || up.includes("MIN") || up.includes("HOUR")) return "⏱️";
+  if (category === "balance" || up.includes("BALANCE")) return "🪙";
+  return "🎁";
+}
+
 function ensureGrandPrize(list) {
-  const arr = Array.isArray(list) && list.length ? list.map(p => ({ ...p, icon: p.icon || inferIcon(p.name, p.type) })) : structuredClone(DEFAULTS);
+  const arr = Array.isArray(list) && list.length
+    ? list.map(p => {
+        const cat = inferCategory(p);
+        return {
+          ...p,
+          category: cat,
+          icon: p.icon || inferIcon(p.name, p.type, cat),
+          noRepeat: Boolean(p.noRepeat)
+        };
+      })
+    : structuredClone(DEFAULTS);
+
   let grandIdx = arr.findIndex(p => p.type === "jackpot");
   if (grandIdx === -1) {
     grandIdx = arr.findIndex(p => String(p.name || "").toUpperCase().includes("2 HOUR"));
   }
   if (grandIdx !== -1) {
     arr[grandIdx].type = "jackpot";
+    arr[grandIdx].category = arr[grandIdx].category || "hours";
     arr[grandIdx].icon = arr[grandIdx].icon || "👑";
+    arr[grandIdx].noRepeat = Boolean(arr[grandIdx].noRepeat);
     return arr;
   }
   arr.push(structuredClone(DEFAULTS[DEFAULTS.length - 1]));
@@ -1025,13 +1158,15 @@ function renderTierEditor() {
 function normalizeEntry(entry) {
   const ts = Number(entry?.ts) || Date.now();
   const id = String(entry?.id || `${ts}_${Math.random().toString(36).slice(2, 8)}`);
+  const cat = CATEGORY_LABELS[entry?.category] ? entry.category : inferCategory(entry);
   return {
     id,
     ts,
     player: String(entry?.player || "لاعب بدون اسم"),
     name: String(entry?.name || "PRIZE"),
     value: String(entry?.value || ""),
-    icon: String(entry?.icon || "🎁"),
+    category: cat,
+    icon: String(entry?.icon || inferIcon(entry?.name, entry?.type, cat)),
     time: String(entry?.time || new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }))
   };
 }
@@ -1188,17 +1323,6 @@ function importHallBackupFile(file) {
   reader.readAsText(file);
 }
 
-function inferIcon(name = "", type = "normal") {
-  const up = String(name).toUpperCase();
-  if (type === "jackpot" || up.includes("2 HOUR")) return "👑";
-  if (up.includes("1 HOUR")) return "⚡";
-  if (up.includes("DRINK")) return "🥤";
-  if (up.includes("MIN") || up.includes("HOUR")) return "⏱️";
-  if (up.includes("100")) return "💎";
-  if (up.includes("50")) return "💰";
-  return "🪙";
-}
-
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, m => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -1219,6 +1343,7 @@ function syncPlayerUI() {
 function startNewPlayer(focusInput = true) {
   playerHistory = [];
   pendingSummaryAfterClose = false;
+  lastWonPrizeName = null;
   currentPlayer = "";
   const inp = document.getElementById("playerNameInput");
   inp.value = "";
@@ -1235,7 +1360,7 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Single Revolving Reel Rendering & Animation */
+/* Single Revolving Reel Rendering & Animation (Restored from Respawn spin.txt) */
 function getCellHeight() {
   const firstCell = document.querySelector(".slot-cell");
   return firstCell ? firstCell.getBoundingClientRect().height : 82;
@@ -1252,7 +1377,7 @@ function buildRevolvingStrip(stripEl, finalPrize, spinCount = 30) {
 
   stripEl.innerHTML = cells.map(p => `
     <div class="slot-cell" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
-      <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
+      <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type, p.category))}</div>
       <div class="slot-label">${esc(p.name)}</div>
     </div>
   `).join("");
@@ -1271,7 +1396,7 @@ function initSingleReel() {
     const p = idx === 1 ? sample : prizes[(idx + 1) % prizes.length];
     return `
       <div class="slot-cell">
-        <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
+        <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type, p.category))}</div>
         <div class="slot-label">${esc(p.name)}</div>
       </div>
     `;
@@ -1281,15 +1406,18 @@ function initSingleReel() {
 }
 
 function pickPrize() {
-  const total = prizes.reduce((s, p) => s + Math.max(0, Number(p.odds) || 0), 0);
-  if (total <= 0) return prizes[Math.floor(Math.random() * prizes.length)];
+  const candidates = prizes.filter(p => !(p.noRepeat && lastWonPrizeName && p.name === lastWonPrizeName));
+  const pool = candidates.length > 0 ? candidates : prizes;
+
+  const total = pool.reduce((s, p) => s + Math.max(0, Number(p.odds) || 0), 0);
+  if (total <= 0) return pool[Math.floor(Math.random() * pool.length)];
   let r = Math.random() * total;
   let acc = 0;
-  for (let i = 0; i < prizes.length; i++) {
-    acc += Math.max(0, Number(prizes[i].odds) || 0);
-    if (r < acc) return prizes[i];
+  for (let i = 0; i < pool.length; i++) {
+    acc += Math.max(0, Number(pool[i].odds) || 0);
+    if (r < acc) return pool[i];
   }
-  return prizes[prizes.length - 1];
+  return pool[pool.length - 1];
 }
 
 function spinRevolvingReel() {
@@ -1336,6 +1464,7 @@ function spinRevolvingReel() {
     document.getElementById("spinsLeft").textContent = spinsLeft;
     updateSpinButtons();
 
+    lastWonPrizeName = wonPrize.name;
     recordWin(wonPrize);
     if (spinsLeft === 0) {
       pendingSummaryAfterClose = true;
@@ -1349,8 +1478,9 @@ function showWinModal(prize) {
   const ov = document.getElementById("overlay");
   const box = document.getElementById("winbox");
   const isTwoHours = isGrandPrize(prize);
+  const catLabel = CATEGORY_LABELS[prize.category] || CATEGORY_LABELS[inferCategory(prize)];
 
-  document.getElementById("winLabel").textContent = isTwoHours ? "👑 GRAND JACKPOT UNLOCKED 👑" : "REWARD UNLOCKED";
+  document.getElementById("winLabel").textContent = isTwoHours ? "👑 GRAND JACKPOT UNLOCKED 👑" : `REWARD UNLOCKED • ${catLabel}`;
   document.getElementById("winTitle").textContent = `${prize.icon || "🎁"} ${prize.name}`;
   document.getElementById("winDesc").textContent = `${prize.value} — للاعب: ${getActivePlayerName()}`;
 
@@ -1435,13 +1565,15 @@ function spawnConfetti(count) {
 /* History & Stats */
 function recordWin(prize) {
   const nowTs = Date.now();
+  const cat = CATEGORY_LABELS[prize.category] ? prize.category : inferCategory(prize);
   const entry = normalizeEntry({
     id: `${nowTs}_${Math.random().toString(36).slice(2, 8)}`,
     ts: nowTs,
     player: getActivePlayerName(),
     name: prize.name,
     value: prize.value,
-    icon: prize.icon || inferIcon(prize.name, prize.type),
+    category: cat,
+    icon: prize.icon || inferIcon(prize.name, prize.type, cat),
     time: new Date(nowTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
   });
   playerHistory.unshift(entry);
@@ -1461,7 +1593,8 @@ function renderPlayerHistory() {
   el.innerHTML = playerHistory.map((h, idx) => `
     <div class="history-item">
       <div>
-        <strong>${esc(h.icon)} ${esc(h.name)}</strong> <small>#${playerHistory.length - idx}</small><br>
+        <strong>${esc(h.icon)} ${esc(h.name)}</strong> <small>#${playerHistory.length - idx}</small>
+        <span class="tag-cat">${esc(CATEGORY_LABELS[h.category] || CATEGORY_LABELS.other)}</span><br>
         <small>${esc(h.value)}</small>
       </div>
       <small>${esc(h.time)}</small>
@@ -1479,7 +1612,8 @@ function renderHallHistory() {
     <div class="history-item">
       <div>
         <span class="tag-player">${esc(h.player)}</span>
-        <strong>${esc(h.icon)} ${esc(h.name)}</strong><br>
+        <strong>${esc(h.icon)} ${esc(h.name)}</strong>
+        <span class="tag-cat">${esc(CATEGORY_LABELS[h.category] || CATEGORY_LABELS.other)}</span><br>
         <small>${esc(h.value)}</small>
       </div>
       <small>${esc(h.time)}</small>
@@ -1523,17 +1657,21 @@ function parseTotalsFromHistory(list) {
   const grouped = new Map();
 
   list.forEach(item => {
+    const cat = CATEGORY_LABELS[item.category] ? item.category : inferCategory(item);
     const combinedText = `${item.name} ${item.value}`.toUpperCase();
-    const sypMatch = combinedText.match(/(\d+)\s*SYP/) || (combinedText.includes("BALANCE") ? item.name.match(/(\d+)/) : null);
-    if (sypMatch) bonusSyp += Number(sypMatch[1]) || 0;
 
-    const hourMatch = combinedText.match(/(\d+)\s*HOUR/);
-    const minMatch = combinedText.match(/(\d+)\s*MIN/);
-    if (hourMatch) freeMinutes += (Number(hourMatch[1]) || 0) * 60;
-    if (minMatch) freeMinutes += Number(minMatch[1]) || 0;
+    if (cat === "balance") {
+      const sypMatch = combinedText.match(/(\d+)\s*SYP/) || item.name.match(/(\d+)/) || item.value.match(/(\d+)/);
+      if (sypMatch) bonusSyp += Number(sypMatch[1]) || 0;
+    } else if (cat === "hours") {
+      const hourMatch = combinedText.match(/(\d+)\s*HOUR/) || combinedText.match(/(\d+)\s*ساع/);
+      const minMatch = combinedText.match(/(\d+)\s*MIN/) || combinedText.match(/(\d+)\s*دقيق/);
+      if (hourMatch) freeMinutes += (Number(hourMatch[1]) || 0) * 60;
+      if (minMatch) freeMinutes += Number(minMatch[1]) || 0;
+    }
 
-    const key = `${item.name}||${item.value}`;
-    const prev = grouped.get(key) || { name: item.name, value: item.value, icon: item.icon || "🎁", count: 0 };
+    const key = `${item.name}||${item.value}||${cat}`;
+    const prev = grouped.get(key) || { name: item.name, value: item.value, category: cat, icon: item.icon || "🎁", count: 0 };
     prev.count += 1;
     grouped.set(key, prev);
   });
@@ -1563,7 +1701,11 @@ function openSummaryModal() {
   } else {
     gEl.innerHTML = grouped.map(g => `
       <div class="grouped-row">
-        <span><strong>${esc(g.icon)} ${g.count}× ${esc(g.name)}</strong> <small style="color:#9aa0b4">(${esc(g.value)})</small></span>
+        <span>
+          <strong>${esc(g.icon)} ${g.count}× ${esc(g.name)}</strong>
+          <span class="tag-cat">${esc(CATEGORY_LABELS[g.category] || CATEGORY_LABELS.other)}</span>
+          <small style="color:#9aa0b4">(${esc(g.value)})</small>
+        </span>
         <span style="color:var(--gold);font-weight:800">×${g.count}</span>
       </div>
     `).join("");
@@ -1574,7 +1716,7 @@ function openSummaryModal() {
   dEl.innerHTML = ordered.length
     ? ordered.map((h, i) => `
         <div class="history-item">
-          <span><strong>#${i + 1}</strong> ${esc(h.icon)} ${esc(h.name)} <small>(${esc(h.value)})</small></span>
+          <span><strong>#${i + 1}</strong> ${esc(h.icon)} ${esc(h.name)} <span class="tag-cat">${esc(CATEGORY_LABELS[h.category] || CATEGORY_LABELS.other)}</span> <small>(${esc(h.value)})</small></span>
           <small>${esc(h.time)}</small>
         </div>
       `).join("")
@@ -1591,27 +1733,49 @@ function buildSummaryPlainText() {
     `إجمالي الرصيد الإضافي: ${bonusSyp} SYP`,
     `إجمالي الوقت المجاني: ${formatDuration(freeMinutes)}`,
     `--- الجوائز المجمعة ---`,
-    ...grouped.map(g => `- ${g.count}x ${g.name} (${g.value})`)
+    ...grouped.map(g => `- ${g.count}x ${g.name} [${CATEGORY_LABELS[g.category] || "جائزة أخرى"}] (${g.value})`)
   ];
   return lines.join("\n");
 }
 
-/* Prize Editor */
+/* Prize Editor with Symbol Picker, Prize Category & No-Repeat */
+function buildSymbolOptionsHtml(currentIcon) {
+  const matched = SYMBOL_OPTIONS.some(s => s.icon === currentIcon);
+  const opts = SYMBOL_OPTIONS.map(s =>
+    `<option value="${esc(s.icon)}" ${s.icon === currentIcon ? "selected" : ""}>${esc(s.icon)} — ${esc(s.label)}</option>`
+  );
+  if (!matched && currentIcon) {
+    opts.unshift(`<option value="${esc(currentIcon)}" selected>${esc(currentIcon)} — رمز مخصص</option>`);
+  }
+  return opts.join("");
+}
+
 function renderEditor() {
   const el = document.getElementById("prizeEditor");
   el.innerHTML = prizes.map((p, i) => {
     const grand = isGrandPrize(p);
+    const lockedRepeat = Boolean(p.noRepeat);
+    const cat = CATEGORY_LABELS[p.category] ? p.category : inferCategory(p);
+    const currentIcon = p.icon || inferIcon(p.name, p.type, cat);
+
     return `
       <div class="prize-card ${grand ? "grand-card" : ""}">
         <div class="prize-card-head">
-          ${grand
-            ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
-            : `<span class="normal-tag">جائزة #${i + 1}</span>`
-          }
+          <div class="prize-card-meta">
+            ${grand
+              ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
+              : `<span class="normal-tag">جائزة #${i + 1}</span>`
+            }
+            <label class="no-repeat-toggle ${lockedRepeat ? "active" : ""}" title="منع ظهور هذه الجائزة مرتين متتاليتين">
+              <input type="checkbox" data-i="${i}" data-k="noRepeat" ${lockedRepeat ? "checked" : ""}>
+              <span>منع التكرار</span>
+            </label>
+          </div>
           <span style="font-size:11px;color:var(--gold);font-weight:800">${esc(Number(p.odds || 0))}%</span>
         </div>
+
         <div class="prize-row">
-          <input data-i="${i}" data-k="name" value="${esc(p.name)}" title="اسم الجائزة">
+          <input data-i="${i}" data-k="name" value="${esc(p.name)}" placeholder="اسم الجائزة" title="اسم الجائزة">
           <input data-i="${i}" data-k="odds" class="pct" type="number" min="0" max="100" step="0.1" value="${esc(p.odds)}" title="النسبة %">
           <input data-i="${i}" data-k="color" type="color" value="${esc(p.color || "#444444")}" title="اللون">
           ${grand
@@ -1619,24 +1783,62 @@ function renderEditor() {
             : `<button type="button" class="del-prize-btn" data-del="${i}" title="حذف الجائزة">🗑 حذف</button>`
           }
         </div>
-        <div>
-          <input style="width:100%;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px"
-            data-i="${i}" data-k="value" value="${esc(p.value)}" title="وصف المكافأة">
+
+        <div class="prize-subgrid">
+          <div class="prize-field">
+            <label>رمز الجائزة</label>
+            <div class="icon-picker-wrap">
+              <select data-i="${i}" data-k="iconSelect" title="اختر رمز الجائزة">
+                ${buildSymbolOptionsHtml(currentIcon)}
+              </select>
+              <input class="custom-icon-input" data-i="${i}" data-k="icon" value="${esc(currentIcon)}" maxlength="6" title="أو اكتب رمزاً مخصصاً">
+            </div>
+          </div>
+
+          <div class="prize-field">
+            <label>نوعية الجائزة</label>
+            <select data-i="${i}" data-k="category" title="حدد نوعية الجائزة">
+              <option value="balance" ${cat === "balance" ? "selected" : ""}>🪙 رصيد</option>
+              <option value="hours" ${cat === "hours" ? "selected" : ""}>⏱️ ساعات</option>
+              <option value="other" ${cat === "other" ? "selected" : ""}>🎁 جائزة أخرى</option>
+            </select>
+          </div>
+
+          <div class="prize-field">
+            <label>وصف المكافأة</label>
+            <input data-i="${i}" data-k="value" value="${esc(p.value)}" placeholder="مثال: 50 SYP أو 1 HOUR" title="وصف المكافأة">
+          </div>
         </div>
       </div>
     `;
   }).join("");
 
-  el.querySelectorAll("input").forEach(inp => {
-    inp.addEventListener("input", () => {
-      const i = Number(inp.dataset.i);
-      const k = inp.dataset.k;
+  el.querySelectorAll("input, select").forEach(ctrl => {
+    const evtName = (ctrl.type === "checkbox" || ctrl.tagName === "SELECT") ? "change" : "input";
+    ctrl.addEventListener(evtName, () => {
+      const i = Number(ctrl.dataset.i);
+      const k = ctrl.dataset.k;
       if (!prizes[i]) return;
-      prizes[i][k] = k === "odds" ? Number(inp.value) : inp.value;
-      if (k === "name") {
-        prizes[i].icon = inferIcon(inp.value, prizes[i].type);
+
+      if (k === "noRepeat") {
+        prizes[i].noRepeat = ctrl.checked;
+        ctrl.closest(".no-repeat-toggle")?.classList.toggle("active", ctrl.checked);
+      } else if (k === "iconSelect") {
+        prizes[i].icon = ctrl.value;
+        const card = ctrl.closest(".prize-card");
+        const customInp = card?.querySelector('input[data-k="icon"]');
+        if (customInp) customInp.value = ctrl.value;
+      } else if (k === "icon") {
+        prizes[i].icon = ctrl.value.trim() || "🎁";
+        const card = ctrl.closest(".prize-card");
+        const sel = card?.querySelector('select[data-k="iconSelect"]');
+        if (sel) sel.innerHTML = buildSymbolOptionsHtml(prizes[i].icon);
+      } else if (k === "category") {
+        prizes[i].category = ctrl.value;
+      } else {
+        prizes[i][k] = k === "odds" ? Number(ctrl.value) : ctrl.value;
       }
-      updateTotal();
+      if (k === "odds") updateTotal();
     });
   });
 
@@ -1802,6 +2004,7 @@ document.getElementById("playerNameInput").addEventListener("input", e => {
   if (val.trim() !== currentPlayer.trim() && playerHistory.length > 0 && currentPlayer.trim() !== "") {
     playerHistory = [];
     pendingSummaryAfterClose = false;
+    lastWonPrizeName = null;
   }
   currentPlayer = val;
   syncPlayerUI();
@@ -1886,7 +2089,16 @@ document.getElementById("save").addEventListener("click", () => {
 
 document.getElementById("add").addEventListener("click", () => {
   const grandIdx = prizes.findIndex(isGrandPrize);
-  const newItem = { name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁" };
+  const newItem = {
+    name: "NEW PRIZE",
+    value: "Describe reward",
+    odds: 0,
+    color: "#555555",
+    type: "normal",
+    category: "other",
+    icon: "🎁",
+    noRepeat: false
+  };
   if (grandIdx !== -1) {
     prizes.splice(grandIdx, 0, newItem);
   } else {
@@ -1918,6 +2130,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 document.getElementById("clearPlayerHistory").addEventListener("click", () => {
   playerHistory = [];
   pendingSummaryAfterClose = false;
+  lastWonPrizeName = null;
   syncPlayerUI();
 });
 
