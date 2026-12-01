@@ -160,6 +160,9 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
     0 18px 45px #000b;
   position: relative;
 }
+.slot-cabinet.spinning .bulb {
+  animation-duration: 0.45s;
+}
 .marquee {
   display: flex;
   justify-content: space-between;
@@ -192,8 +195,26 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   padding: 10px;
   height: 246px;
   overflow: hidden;
-  box-shadow: inset 0 16px 26px #000, inset 0 -16px 26px #000;
+  box-shadow: inset 0 22px 32px #000d, inset 0 -22px 32px #000d;
 }
+.single-reel-window::before,
+.single-reel-window::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 76px;
+  pointer-events: none;
+  z-index: 3;
+}
+.single-reel-window::before {
+  top: 0;
+  background: linear-gradient(180deg, #06070be6 0%, #06070b77 55%, transparent 100%);
+}
+.single-reel-window::after {
+  bottom: 0;
+  background: linear-gradient(0deg, #06070be6 0%, #06070b77 55%, transparent 100%);
+}
+
 .payline {
   position: absolute;
   left: 6px; right: 6px; top: 50%;
@@ -201,9 +222,17 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   height: 82px;
   border-top: 2px solid #f4c75e99;
   border-bottom: 2px solid #f4c75e99;
-  background: linear-gradient(90deg, #f4c75e0c, #f4c75e22, #f4c75e0c);
+  background: linear-gradient(90deg, #f4c75e08, #f4c75e19, #f4c75e08);
   pointer-events: none;
   z-index: 4;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.16s ease;
+}
+.payline.tick-pulse {
+  transform: translateY(-50%) scaleY(1.025);
+}
+.payline.hit-glow {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 22px #f4c75e77, inset 0 0 14px #f4c75e33;
 }
 .payline::before, .payline::after {
   content: "▶";
@@ -221,17 +250,17 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   width: 100%;
   overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(180deg, #10121a, #191c28 50%, #10121a);
+  background: linear-gradient(180deg, #0d0f16, #171a25 50%, #0d0f16);
   border: 1px solid #ffffff14;
 }
 .reel.locked {
   border-color: var(--gold);
-  box-shadow: 0 0 22px #f4c75e44;
+  box-shadow: 0 0 20px #f4c75e44;
 }
 .reel-strip {
   display: flex;
   flex-direction: column;
-  will-change: transform;
+  will-change: transform, filter;
 }
 .slot-cell {
   height: 82px;
@@ -242,6 +271,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   padding: 6px 12px;
   text-align: center;
   user-select: none;
+  transform-origin: center center;
 }
 .slot-icon { font-size: 26px; line-height: 1.1; }
 .slot-label {
@@ -415,6 +445,37 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   align-items: center;
   margin-bottom: 8px;
   gap: 8px;
+  flex-wrap: wrap;
+}
+.prize-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.no-repeat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #d6d9e6;
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+.no-repeat-toggle.active {
+  color: var(--gold-bright);
+  background: #f4c75e22;
+  border-color: #f4c75e77;
+}
+.no-repeat-toggle input {
+  accent-color: var(--gold);
+  cursor: pointer;
+  margin: 0;
 }
 .grand-tag {
   background: linear-gradient(110deg, #f8d879, #d49b2a);
@@ -760,7 +821,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <strong id="spinsLeft">1</strong>
       </div>
 
-      <div class="slot-cabinet">
+      <div class="slot-cabinet" id="slotCabinet">
         <div class="marquee">
           <div class="bulbs">
             <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
@@ -772,7 +833,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         </div>
 
         <div class="single-reel-window">
-          <div class="payline"></div>
+          <div class="payline" id="payline"></div>
           <div class="reel" id="reel0"><div class="reel-strip" id="strip0"></div></div>
         </div>
 
@@ -790,13 +851,13 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <h3 class="section-title" style="margin:0">التحكم بالجوائز والنسب والباقات</h3>
         <button class="smallbtn" id="toggleAdmin" type="button">تعديل الإعدادات ⚙</button>
       </div>
-      <p class="muted">عدل باقات الشحن أو الجوائز ونسب الربح (المجموع يجب أن يساوي 100%). الجائزة الكبرى محمية من الحذف ويمكن تعديلها بالكامل.</p>
+      <p class="muted">عدل باقات الشحن أو الجوائز ونسب الربح (المجموع يجب أن يساوي 100%)، وحدد الجوائز التي تمنع تكرارها متتالياً. الجائزة الكبرى محمية من الحذف ويمكن تعديلها بالكامل.</p>
 
       <div class="admin" id="admin">
         <div class="admin-subtitle">تعديل باقات الشحن (المبلغ وعدد السبينات)</div>
         <div id="tierEditor"></div>
 
-        <div class="admin-subtitle">تعديل الجوائز والنسب</div>
+        <div class="admin-subtitle">تعديل الجوائز والنسب ومنع التكرار</div>
         <div id="prizeEditor"></div>
         <div class="total" id="total"></div>
         <button class="savebtn" id="save" type="button">حفظ الجوائز والنسب والباقات</button>
@@ -898,13 +959,13 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 
 <script>
 const DEFAULTS = [
-  { name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", icon: "🪙" },
-  { name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", icon: "💰" },
-  { name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", icon: "💎" },
-  { name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", icon: "⏱️" },
-  { name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", icon: "🥤" },
-  { name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", icon: "⚡" },
-  { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", icon: "👑" }
+  { name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", icon: "🪙", noRepeat: false },
+  { name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", icon: "💰", noRepeat: false },
+  { name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", icon: "💎", noRepeat: false },
+  { name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", icon: "⏱️", noRepeat: false },
+  { name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", icon: "🥤", noRepeat: false },
+  { name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", icon: "⚡", noRepeat: false },
+  { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", icon: "👑", noRepeat: false }
 ];
 
 const DEFAULT_TIERS = [
@@ -929,6 +990,8 @@ let activeTierIndex = 0;
 let spinsLeft = tiers[0]?.spins || 1;
 let busy = false;
 let pendingSummaryAfterClose = false;
+let currentReelOffset = 0;
+let lastWonPrizeName = null;
 
 function isGrandPrize(prize) {
   if (!prize) return false;
@@ -937,7 +1000,14 @@ function isGrandPrize(prize) {
 }
 
 function ensureGrandPrize(list) {
-  const arr = Array.isArray(list) && list.length ? list.map(p => ({ ...p, icon: p.icon || inferIcon(p.name, p.type) })) : structuredClone(DEFAULTS);
+  const arr = Array.isArray(list) && list.length
+    ? list.map(p => ({
+        ...p,
+        icon: p.icon || inferIcon(p.name, p.type),
+        noRepeat: Boolean(p.noRepeat)
+      }))
+    : structuredClone(DEFAULTS);
+
   let grandIdx = arr.findIndex(p => p.type === "jackpot");
   if (grandIdx === -1) {
     grandIdx = arr.findIndex(p => String(p.name || "").toUpperCase().includes("2 HOUR"));
@@ -945,6 +1015,7 @@ function ensureGrandPrize(list) {
   if (grandIdx !== -1) {
     arr[grandIdx].type = "jackpot";
     arr[grandIdx].icon = arr[grandIdx].icon || "👑";
+    arr[grandIdx].noRepeat = Boolean(arr[grandIdx].noRepeat);
     return arr;
   }
   arr.push(structuredClone(DEFAULTS[DEFAULTS.length - 1]));
@@ -1219,6 +1290,7 @@ function syncPlayerUI() {
 function startNewPlayer(focusInput = true) {
   playerHistory = [];
   pendingSummaryAfterClose = false;
+  lastWonPrizeName = null;
   currentPlayer = "";
   const inp = document.getElementById("playerNameInput");
   inp.value = "";
@@ -1235,20 +1307,31 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Single Revolving Reel Rendering & Animation */
+/* Continuous Deceleration-to-Zero Reel Physics */
 function getCellHeight() {
   const firstCell = document.querySelector(".slot-cell");
   return firstCell ? firstCell.getBoundingClientRect().height : 82;
 }
 
-function buildRevolvingStrip(stripEl, finalPrize, spinCount = 30) {
+function getCenterOffsetForIndex(reelEl, cellH, index) {
+  return -(index * cellH - (reelEl.clientHeight / 2 - cellH / 2));
+}
+
+function buildRevolvingStrip(stripEl, finalPrize, spinCount = 48) {
   const cells = [];
+  let prevIdx = -1;
   for (let i = 0; i < spinCount; i++) {
-    const p = prizes[Math.floor(Math.random() * prizes.length)];
-    cells.push(p);
+    let idx = Math.floor(Math.random() * prizes.length);
+    if (prizes.length > 1 && idx === prevIdx) {
+      idx = (idx + 1) % prizes.length;
+    }
+    prevIdx = idx;
+    cells.push(prizes[idx]);
   }
+  const targetIndex = cells.length;
   cells.push(finalPrize);
-  cells.push(prizes[Math.floor(Math.random() * prizes.length)]);
+  const afterIdx = (prizes.findIndex(p => p === finalPrize) + 1) % prizes.length;
+  cells.push(prizes[afterIdx] || prizes[0]);
 
   stripEl.innerHTML = cells.map(p => `
     <div class="slot-cell" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
@@ -1256,16 +1339,38 @@ function buildRevolvingStrip(stripEl, finalPrize, spinCount = 30) {
       <div class="slot-label">${esc(p.name)}</div>
     </div>
   `).join("");
-  return cells.length;
+
+  return { totalCells: cells.length, targetIndex };
+}
+
+function applyCylinderPerspective(reelEl, stripEl, currentPos, cellH) {
+  const viewH = reelEl.clientHeight || 246;
+  const centerY = viewH * 0.5;
+  const maxDist = viewH * 0.52;
+  const cellNodes = stripEl.children;
+
+  for (let i = 0; i < cellNodes.length; i++) {
+    const cellCenter = currentPos + i * cellH + cellH * 0.5;
+    if (cellCenter < -cellH * 1.5 || cellCenter > viewH + cellH * 1.5) continue;
+    const norm = Math.max(-1, Math.min(1, (cellCenter - centerY) / maxDist));
+    const absNorm = Math.abs(norm);
+    const scaleY = 1 - absNorm * 0.22;
+    const scaleX = 1 - absNorm * 0.05;
+    const opacity = 1 - absNorm * 0.4;
+    cellNodes[i].style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    cellNodes[i].style.opacity = opacity.toFixed(3);
+  }
 }
 
 function initSingleReel() {
   const reelEl = document.getElementById("reel0");
   const stripEl = document.getElementById("strip0");
+  const paylineEl = document.getElementById("payline");
   if (!reelEl || !stripEl) return;
   reelEl.classList.remove("locked");
+  paylineEl?.classList.remove("hit-glow");
   stripEl.style.transition = "none";
-  stripEl.style.transform = "translateY(0px)";
+  stripEl.style.filter = "none";
   const sample = prizes[0] || DEFAULTS[0];
   stripEl.innerHTML = [0, 1, 2].map(idx => {
     const p = idx === 1 ? sample : prizes[(idx + 1) % prizes.length];
@@ -1277,19 +1382,35 @@ function initSingleReel() {
     `;
   }).join("");
   const cellH = getCellHeight();
-  stripEl.style.transform = `translateY(${-cellH * 0.5}px)`;
+  const pos = getCenterOffsetForIndex(reelEl, cellH, 1);
+  currentReelOffset = pos;
+  stripEl.style.transform = `translateY(${pos}px)`;
+  applyCylinderPerspective(reelEl, stripEl, pos, cellH);
 }
 
 function pickPrize() {
-  const total = prizes.reduce((s, p) => s + Math.max(0, Number(p.odds) || 0), 0);
-  if (total <= 0) return prizes[Math.floor(Math.random() * prizes.length)];
+  const candidates = prizes.filter(p => !(p.noRepeat && lastWonPrizeName && p.name === lastWonPrizeName));
+  const pool = candidates.length > 0 ? candidates : prizes;
+
+  const total = pool.reduce((s, p) => s + Math.max(0, Number(p.odds) || 0), 0);
+  if (total <= 0) return pool[Math.floor(Math.random() * pool.length)];
   let r = Math.random() * total;
   let acc = 0;
-  for (let i = 0; i < prizes.length; i++) {
-    acc += Math.max(0, Number(prizes[i].odds) || 0);
-    if (r < acc) return prizes[i];
+  for (let i = 0; i < pool.length; i++) {
+    acc += Math.max(0, Number(pool[i].odds) || 0);
+    if (r < acc) return pool[i];
   }
-  return prizes[prizes.length - 1];
+  return pool[pool.length - 1];
+}
+
+// Smooth monotonic deceleration where velocity smoothly approaches 0 right at targetIndex
+function smoothStopProgress(t) {
+  if (t < 0.08) {
+    const u = t / 0.08;
+    return 0.035 * (u * u);
+  }
+  const u = (t - 0.08) / 0.92;
+  return 0.035 + 0.965 * (1 - Math.pow(1 - u, 4));
 }
 
 function spinRevolvingReel() {
@@ -1299,49 +1420,95 @@ function spinRevolvingReel() {
 
   const wonPrize = pickPrize();
   const cellH = getCellHeight();
-  const dur = 4200;
+  const dur = 4600;
 
-  if (document.getElementById("sound").checked) {
-    playSlotSpinSound(4.1);
-  }
-
+  const cabinetEl = document.getElementById("slotCabinet");
   const reelEl = document.getElementById("reel0");
   const stripEl = document.getElementById("strip0");
-  reelEl.classList.remove("locked");
+  const paylineEl = document.getElementById("payline");
 
-  const totalCells = buildRevolvingStrip(stripEl, wonPrize, 32);
-  const startOffset = -cellH * 0.5;
-  const targetIndex = totalCells - 2;
-  const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
+  cabinetEl?.classList.add("spinning");
+  reelEl.classList.remove("locked");
+  paylineEl?.classList.remove("hit-glow");
+
+  const { targetIndex } = buildRevolvingStrip(stripEl, wonPrize, 44);
+  const startOffset = getCenterOffsetForIndex(reelEl, cellH, 1);
+  const endOffset = getCenterOffsetForIndex(reelEl, cellH, targetIndex);
 
   stripEl.style.transition = "none";
   stripEl.style.transform = `translateY(${startOffset}px)`;
-  stripEl.getBoundingClientRect();
+  stripEl.style.filter = "none";
+  applyCylinderPerspective(reelEl, stripEl, startOffset, cellH);
 
-  requestAnimationFrame(() => {
-    stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.09, 0.76, 0.14, 1)`;
-    stripEl.style.transform = `translateY(${endOffset}px)`;
-  });
+  let rafId = null;
+  let lastTime = performance.now();
+  const startTime = lastTime;
+  let lastPos = startOffset;
+  let lastTickCell = Math.round((reelEl.clientHeight / 2 - cellH / 2 - startOffset) / cellH);
+  const soundEnabled = document.getElementById("sound").checked;
 
-  setTimeout(() => {
-    reelEl.classList.add("locked");
-    if (document.getElementById("sound").checked) {
-      playReelLockSound(2);
+  function step(now) {
+    const dt = Math.max(0.001, (now - lastTime) / 1000);
+    lastTime = now;
+
+    const elapsed = now - startTime;
+    const rawT = Math.min(1, Math.max(0, elapsed / dur));
+    const prog = smoothStopProgress(rawT);
+    const currentPos = startOffset + (endOffset - startOffset) * prog;
+
+    const instSpeed = Math.abs(currentPos - lastPos) / dt;
+    lastPos = currentPos;
+
+    const blurAmt = Math.min(2.2, Math.max(0, (instSpeed - 750) / 700)) * Math.pow(1 - rawT, 1.5);
+    stripEl.style.transform = `translateY(${currentPos}px)`;
+    stripEl.style.filter = blurAmt > 0.15 ? `blur(${blurAmt.toFixed(2)}px)` : "none";
+    applyCylinderPerspective(reelEl, stripEl, currentPos, cellH);
+
+    const centerIndex = Math.round((reelEl.clientHeight / 2 - cellH / 2 - currentPos) / cellH);
+    if (centerIndex !== lastTickCell) {
+      lastTickCell = centerIndex;
+      if (soundEnabled) {
+        playCellTickSound(rawT);
+      }
+      if (rawT > 0.72 && paylineEl) {
+        paylineEl.classList.add("tick-pulse");
+        setTimeout(() => paylineEl.classList.remove("tick-pulse"), 85);
+      }
     }
-  }, dur);
 
-  setTimeout(() => {
-    busy = false;
-    spinsLeft = Math.max(0, spinsLeft - 1);
-    document.getElementById("spinsLeft").textContent = spinsLeft;
-    updateSpinButtons();
+    if (rawT < 1) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      currentReelOffset = endOffset;
+      stripEl.style.transform = `translateY(${endOffset}px)`;
+      stripEl.style.filter = "none";
+      applyCylinderPerspective(reelEl, stripEl, endOffset, cellH);
 
-    recordWin(wonPrize);
-    if (spinsLeft === 0) {
-      pendingSummaryAfterClose = true;
+      cabinetEl?.classList.remove("spinning");
+      reelEl.classList.add("locked");
+      paylineEl?.classList.add("hit-glow");
+
+      if (soundEnabled) {
+        playReelLockSound(2);
+      }
+
+      setTimeout(() => {
+        busy = false;
+        spinsLeft = Math.max(0, spinsLeft - 1);
+        document.getElementById("spinsLeft").textContent = spinsLeft;
+        updateSpinButtons();
+
+        lastWonPrizeName = wonPrize.name;
+        recordWin(wonPrize);
+        if (spinsLeft === 0) {
+          pendingSummaryAfterClose = true;
+        }
+        showWinModal(wonPrize);
+      }, 320);
     }
-    showWinModal(wonPrize);
-  }, dur + 220);
+  }
+
+  rafId = requestAnimationFrame(step);
 }
 
 /* Win Modal & Grand 2-Hour Celebration */
@@ -1601,13 +1768,20 @@ function renderEditor() {
   const el = document.getElementById("prizeEditor");
   el.innerHTML = prizes.map((p, i) => {
     const grand = isGrandPrize(p);
+    const lockedRepeat = Boolean(p.noRepeat);
     return `
       <div class="prize-card ${grand ? "grand-card" : ""}">
         <div class="prize-card-head">
-          ${grand
-            ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
-            : `<span class="normal-tag">جائزة #${i + 1}</span>`
-          }
+          <div class="prize-card-meta">
+            ${grand
+              ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
+              : `<span class="normal-tag">جائزة #${i + 1}</span>`
+            }
+            <label class="no-repeat-toggle ${lockedRepeat ? "active" : ""}" title="منع ظهور هذه الجائزة مرتين متتاليتين">
+              <input type="checkbox" data-i="${i}" data-k="noRepeat" ${lockedRepeat ? "checked" : ""}>
+              <span>منع التكرار</span>
+            </label>
+          </div>
           <span style="font-size:11px;color:var(--gold);font-weight:800">${esc(Number(p.odds || 0))}%</span>
         </div>
         <div class="prize-row">
@@ -1628,15 +1802,21 @@ function renderEditor() {
   }).join("");
 
   el.querySelectorAll("input").forEach(inp => {
-    inp.addEventListener("input", () => {
+    const evtName = inp.type === "checkbox" ? "change" : "input";
+    inp.addEventListener(evtName, () => {
       const i = Number(inp.dataset.i);
       const k = inp.dataset.k;
       if (!prizes[i]) return;
-      prizes[i][k] = k === "odds" ? Number(inp.value) : inp.value;
-      if (k === "name") {
-        prizes[i].icon = inferIcon(inp.value, prizes[i].type);
+      if (k === "noRepeat") {
+        prizes[i].noRepeat = inp.checked;
+        inp.closest(".no-repeat-toggle")?.classList.toggle("active", inp.checked);
+      } else {
+        prizes[i][k] = k === "odds" ? Number(inp.value) : inp.value;
+        if (k === "name") {
+          prizes[i].icon = inferIcon(inp.value, prizes[i].type);
+        }
+        updateTotal();
       }
-      updateTotal();
     });
   });
 
@@ -1674,27 +1854,23 @@ function getAudioCtx() {
   return getAudioCtx.ctx;
 }
 
-function playSlotSpinSound(durationSec = 4.0) {
+function playCellTickSound(progress = 0) {
   try {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const totalTicks = 28;
-    for (let i = 0; i < totalTicks; i++) {
-      const progress = i / totalTicks;
-      const t = now + Math.pow(progress, 1.45) * (durationSec - 0.25);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(520 + progress * 260, t);
-      osc.frequency.exponentialRampToValueAtTime(220, t + 0.035);
-      gain.gain.setValueAtTime(0.03, t);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.04);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.045);
-    }
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    const freq = 520 - progress * 240;
+    osc.frequency.setValueAtTime(Math.max(210, freq), now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.028);
+    gain.gain.setValueAtTime(0.022 + progress * 0.015, now);
+    gain.gain.exponentialRampToValueAtTime(0.0007, now + 0.032);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.036);
   } catch {}
 }
 
@@ -1706,15 +1882,15 @@ function playReelLockSound(reelIdx) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    const baseFreq = 190 + reelIdx * 65;
+    const baseFreq = 220 + reelIdx * 65;
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.16);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.16);
+    osc.stop(now + 0.19);
   } catch {}
 }
 
@@ -1802,6 +1978,7 @@ document.getElementById("playerNameInput").addEventListener("input", e => {
   if (val.trim() !== currentPlayer.trim() && playerHistory.length > 0 && currentPlayer.trim() !== "") {
     playerHistory = [];
     pendingSummaryAfterClose = false;
+    lastWonPrizeName = null;
   }
   currentPlayer = val;
   syncPlayerUI();
@@ -1886,7 +2063,7 @@ document.getElementById("save").addEventListener("click", () => {
 
 document.getElementById("add").addEventListener("click", () => {
   const grandIdx = prizes.findIndex(isGrandPrize);
-  const newItem = { name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁" };
+  const newItem = { name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁", noRepeat: false };
   if (grandIdx !== -1) {
     prizes.splice(grandIdx, 0, newItem);
   } else {
@@ -1918,6 +2095,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 document.getElementById("clearPlayerHistory").addEventListener("click", () => {
   playerHistory = [];
   pendingSummaryAfterClose = false;
+  lastWonPrizeName = null;
   syncPlayerUI();
 });
 
