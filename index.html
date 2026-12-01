@@ -303,7 +303,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 
 /* Bottom Panel: Admin, Tabs, Logs */
 .muted { color: #999; font-size: 12px; }
-.admin-toggle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.admin-toggle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
 .smallbtn {
   background: #242630;
   border: 1px solid #ffffff20;
@@ -321,6 +321,20 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   border-color: var(--gold);
   color: var(--gold);
 }
+
+.backup-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #0c0d13;
+  border: 1px solid #ffffff14;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+.backup-status { font-size: 11px; color: var(--green); font-weight: 700; }
 
 .admin { display: none; border-top: 1px solid #ffffff15; padding-top: 16px; margin-top: 14px; margin-bottom: 18px; }
 .admin.open { display: block; }
@@ -357,7 +371,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   padding: 5px;
   border-radius: 12px;
   border: 1px solid #ffffff12;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 .tab-btn {
   border: 0;
@@ -698,6 +712,15 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <button class="smallbtn addbtn" id="add" type="button">+ إضافة جائزة</button>
       </div>
 
+      <div class="backup-bar">
+        <span class="backup-status" id="backupStatus">✓ حفظ محلي مزدوج (LocalStorage + IndexedDB)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="smallbtn gold" id="exportBackupBtn" type="button">تصدير JSON ⬇</button>
+          <button class="smallbtn" id="importBackupBtn" type="button">استيراد JSON ⬆</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" style="display:none">
+        </div>
+      </div>
+
       <div class="tabs">
         <button class="tab-btn active" data-tab="playerTab" type="button">هيستوري اللاعب</button>
         <button class="tab-btn" data-tab="hallTab" type="button">سجل الصالة</button>
@@ -795,9 +818,12 @@ const DEFAULTS = [
 
 const HALL_STORAGE_KEY = "respawn_hall_history_v1";
 const PRIZES_STORAGE_KEY = "respawn_prizes_v1";
+const IDB_NAME = "respawn_jackpot_db";
+const IDB_STORE = "hall_records";
+const IDB_KEY = "hall_history";
 
 let prizes = loadPrizes();
-let hallHistory = loadHallHistory();
+let hallHistory = loadHallHistoryFromLocal();
 let playerHistory = [];
 let currentPlayer = "";
 let selectedTierSpins = 1;
@@ -815,19 +841,153 @@ function loadPrizes() {
   return structuredClone(DEFAULTS);
 }
 
-function loadHallHistory() {
+function normalizeEntry(entry) {
+  const ts = Number(entry?.ts) || Date.now();
+  const id = String(entry?.id || `${ts}_${Math.random().toString(36).slice(2, 8)}`);
+  return {
+    id,
+    ts,
+    player: String(entry?.player || "لاعب بدون اسم"),
+    name: String(entry?.name || "PRIZE"),
+    value: String(entry?.value || ""),
+    icon: String(entry?.icon || "🎁"),
+    time: String(entry?.time || new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }))
+  };
+}
+
+function mergeEntries(listA, listB) {
+  const map = new Map();
+  [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach(item => {
+    if (!item) return;
+    const norm = normalizeEntry(item);
+    const dedupKey = norm.id || `${norm.ts}_${norm.player}_${norm.name}_${norm.time}`;
+    if (!map.has(dedupKey)) map.set(dedupKey, norm);
+  });
+  return [...map.values()].sort((a, b) => b.ts - a.ts).slice(0, 1000);
+}
+
+function loadHallHistoryFromLocal() {
   try {
     const raw = JSON.parse(localStorage.getItem(HALL_STORAGE_KEY));
-    return Array.isArray(raw) ? raw : [];
+    return Array.isArray(raw) ? raw.map(normalizeEntry) : [];
   } catch {
     return [];
   }
 }
 
-function saveHallHistory() {
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function readIDBHistory() {
   try {
-    localStorage.setItem(HALL_STORAGE_KEY, JSON.stringify(hallHistory.slice(0, 300)));
+    const db = await openIDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(IDB_KEY);
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result.map(normalizeEntry) : []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function writeIDBHistory(items) {
+  try {
+    const db = await openIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      store.put(items, IDB_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   } catch {}
+}
+
+function saveHallHistory() {
+  hallHistory = mergeEntries(hallHistory, []);
+  try {
+    localStorage.setItem(HALL_STORAGE_KEY, JSON.stringify(hallHistory.slice(0, 500)));
+  } catch {}
+  writeIDBHistory(hallHistory);
+  updateBackupStatus();
+}
+
+async function hydrateHallHistory() {
+  const fromIDB = await readIDBHistory();
+  const merged = mergeEntries(hallHistory, fromIDB);
+  hallHistory = merged;
+  try {
+    localStorage.setItem(HALL_STORAGE_KEY, JSON.stringify(hallHistory.slice(0, 500)));
+  } catch {}
+  await writeIDBHistory(hallHistory);
+  renderHallHistory();
+  renderStats();
+  updateBackupStatus();
+}
+
+function updateBackupStatus() {
+  const el = document.getElementById("backupStatus");
+  if (el) {
+    el.textContent = `✓ حفظ محلي مزدوج (${hallHistory.length} سجل محفوظ)`;
+  }
+}
+
+function exportHallBackup() {
+  const payload = {
+    app: "RESPAWN_JACKPOT_SLOTS",
+    exportedAt: new Date().toISOString(),
+    totalRecords: hallHistory.length,
+    hallHistory,
+    prizes
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const dateStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `respawn-hall-backup-${dateStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importHallBackupFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const importedList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.hallHistory) ? parsed.hallHistory : null);
+      if (!importedList) {
+        alert("ملف النسخة الاحتياطية غير صالح.");
+        return;
+      }
+      hallHistory = mergeEntries(hallHistory, importedList);
+      saveHallHistory();
+      renderHallHistory();
+      renderStats();
+      alert(`تم استيراد ودمج السجلات بنجاح. إجمالي السجلات الآن: ${hallHistory.length}`);
+    } catch {
+      alert("تعذر قراءة ملف JSON.");
+    }
+  };
+  reader.readAsText(file);
 }
 
 function inferIcon(name = "", type = "normal") {
@@ -1080,13 +1240,16 @@ function spawnConfetti(count) {
 
 /* History & Stats */
 function recordWin(prize) {
-  const entry = {
+  const nowTs = Date.now();
+  const entry = normalizeEntry({
+    id: `${nowTs}_${Math.random().toString(36).slice(2, 8)}`,
+    ts: nowTs,
     player: getActivePlayerName(),
     name: prize.name,
     value: prize.value,
     icon: prize.icon || inferIcon(prize.name, prize.type),
-    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-  };
+    time: new Date(nowTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  });
   playerHistory.unshift(entry);
   hallHistory.unshift(entry);
   saveHallHistory();
@@ -1118,7 +1281,7 @@ function renderHallHistory() {
     el.innerHTML = `<div class="muted">لا توجد سبينات مسجلة في الصالة بعد.</div>`;
     return;
   }
-  el.innerHTML = hallHistory.slice(0, 60).map(h => `
+  el.innerHTML = hallHistory.slice(0, 100).map(h => `
     <div class="history-item">
       <div>
         <span class="tag-player">${esc(h.player)}</span>
@@ -1484,6 +1647,16 @@ document.getElementById("add").addEventListener("click", () => {
   renderEditor();
 });
 
+document.getElementById("exportBackupBtn").addEventListener("click", exportHallBackup);
+document.getElementById("importBackupBtn").addEventListener("click", () => {
+  document.getElementById("importFileInput").click();
+});
+document.getElementById("importFileInput").addEventListener("change", e => {
+  const file = e.target.files?.[0];
+  if (file) importHallBackupFile(file);
+  e.target.value = "";
+});
+
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1513,7 +1686,9 @@ renderEditor();
 syncPlayerUI();
 renderHallHistory();
 renderStats();
+updateBackupStatus();
 updateSpinButtons();
+hydrateHallHistory();
 </script>
 </body>
 </html>
