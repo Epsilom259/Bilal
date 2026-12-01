@@ -321,6 +321,33 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   border-color: var(--gold);
   color: var(--gold);
 }
+.del-prize-btn {
+  background: #33131d;
+  border: 1px solid #ff375f66;
+  color: #ff8ba3;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  transition: .15s;
+}
+.del-prize-btn:hover {
+  background: #ff375f2b;
+  border-color: var(--red);
+  color: #fff;
+}
+.protected-badge {
+  background: linear-gradient(110deg, #f8d87928, #b9832428);
+  border: 1px solid #f4c75e88;
+  color: var(--gold-bright);
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+}
 
 .backup-bar {
   display: flex;
@@ -372,7 +399,40 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   font-size: 12px;
   font-weight: 700;
 }
-.prize-row { display: grid; grid-template-columns: 1.3fr .7fr .55fr; gap: 6px; margin-bottom: 8px; }
+
+.prize-card {
+  background: #0c0d13;
+  border: 1px solid #ffffff18;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 9px;
+}
+.prize-card.grand-card {
+  background: linear-gradient(135deg, #2d1e0b, #231119 65%, #121018);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 18px #f4c75e24;
+}
+.prize-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+.grand-tag {
+  background: linear-gradient(110deg, #f8d879, #d49b2a);
+  color: #18120a;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 1000;
+}
+.normal-tag {
+  color: #9aa0b4;
+  font-size: 11px;
+  font-weight: 700;
+}
+.prize-row { display: grid; grid-template-columns: 1.35fr .7fr .52fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
 .prize-row input {
   min-width: 0;
   background: #090a0f;
@@ -381,6 +441,11 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   color: white;
   padding: 8px;
   font-size: 12px;
+}
+.prize-row input[type="color"] {
+  height: 33px;
+  padding: 2px 4px;
+  cursor: pointer;
 }
 .prize-row .pct { color: var(--gold); }
 .total { font-size: 12px; margin: 10px 0; color: #aaa; font-weight: 700; }
@@ -651,6 +716,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   .panel { padding: 16px; }
   .reels-window { height: 205px; }
   .tier-editor-row { grid-template-columns: 1fr; }
+  .prize-row { grid-template-columns: 1fr .65fr .48fr auto; }
 }
 </style>
 </head>
@@ -728,7 +794,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <h3 class="section-title" style="margin:0">التحكم بالجوائز والنسب والباقات</h3>
         <button class="smallbtn" id="toggleAdmin" type="button">تعديل الإعدادات ⚙</button>
       </div>
-      <p class="muted">عدل باقات الشحن (المبلغ وعدد السبينات) أو عدل الجوائز ونسب الربح (المجموع يجب أن يساوي 100%).</p>
+      <p class="muted">عدل باقات الشحن أو الجوائز ونسب الربح (المجموع يجب أن يساوي 100%). الجائزة الكبرى محمية من الحذف ويمكن تعديلها بالكامل.</p>
 
       <div class="admin" id="admin">
         <div class="admin-subtitle">تعديل باقات الشحن (المبلغ وعدد السبينات)</div>
@@ -858,7 +924,7 @@ const IDB_NAME = "respawn_jackpot_db";
 const IDB_STORE = "hall_records";
 const IDB_KEY = "hall_history";
 
-let prizes = loadPrizes();
+let prizes = ensureGrandPrize(loadPrizes());
 let tiers = loadTiers();
 let hallHistory = loadHallHistoryFromLocal();
 let playerHistory = [];
@@ -868,11 +934,32 @@ let spinsLeft = tiers[0]?.spins || 1;
 let busy = false;
 let pendingSummaryAfterClose = false;
 
+function isGrandPrize(prize) {
+  if (!prize) return false;
+  if (prize.type === "jackpot") return true;
+  return String(prize.name || "").toUpperCase().includes("2 HOUR");
+}
+
+function ensureGrandPrize(list) {
+  const arr = Array.isArray(list) && list.length ? list.map(p => ({ ...p, icon: p.icon || inferIcon(p.name, p.type) })) : structuredClone(DEFAULTS);
+  let grandIdx = arr.findIndex(p => p.type === "jackpot");
+  if (grandIdx === -1) {
+    grandIdx = arr.findIndex(p => String(p.name || "").toUpperCase().includes("2 HOUR"));
+  }
+  if (grandIdx !== -1) {
+    arr[grandIdx].type = "jackpot";
+    arr[grandIdx].icon = arr[grandIdx].icon || "👑";
+    return arr;
+  }
+  arr.push(structuredClone(DEFAULTS[DEFAULTS.length - 1]));
+  return arr;
+}
+
 function loadPrizes() {
   try {
     const raw = JSON.parse(localStorage.getItem(PRIZES_STORAGE_KEY));
     if (Array.isArray(raw) && raw.length) {
-      return raw.map(p => ({ ...p, icon: p.icon || inferIcon(p.name, p.type) }));
+      return ensureGrandPrize(raw);
     }
   } catch {}
   return structuredClone(DEFAULTS);
@@ -1011,7 +1098,7 @@ async function writeIDBHistory(items) {
       const store = tx.objectStore(IDB_STORE);
       store.put(items, IDB_KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(req.error);
     });
   } catch {}
 }
@@ -1076,6 +1163,12 @@ function importHallBackupFile(file) {
       if (!importedList) {
         alert("ملف النسخة الاحتياطية غير صالح.");
         return;
+      }
+      if (Array.isArray(parsed.prizes) && parsed.prizes.length) {
+        prizes = ensureGrandPrize(parsed.prizes);
+        localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
+        renderEditor();
+        initSlotReels();
       }
       if (Array.isArray(parsed.tiers) && parsed.tiers.length === 3) {
         tiers = parsed.tiers.map((t, idx) => ({
@@ -1263,7 +1356,7 @@ function spinSlots() {
 function showWinModal(prize) {
   const ov = document.getElementById("overlay");
   const box = document.getElementById("winbox");
-  const isTwoHours = String(prize.name).toUpperCase().includes("2 HOUR") || prize.type === "jackpot";
+  const isTwoHours = isGrandPrize(prize);
 
   document.getElementById("winLabel").textContent = isTwoHours ? "👑 GRAND JACKPOT UNLOCKED 👑" : "REWARD UNLOCKED";
   document.getElementById("winTitle").textContent = `${prize.icon || "🎁"} ${prize.name}`;
@@ -1514,27 +1607,62 @@ function buildSummaryPlainText() {
 /* Prize Editor */
 function renderEditor() {
   const el = document.getElementById("prizeEditor");
-  el.innerHTML = prizes.map((p, i) => `
-    <div class="prize-row">
-      <input data-i="${i}" data-k="name" value="${esc(p.name)}" title="اسم الجائزة">
-      <input data-i="${i}" data-k="odds" class="pct" type="number" min="0" max="100" step="0.1" value="${esc(p.odds)}" title="النسبة %">
-      <input data-i="${i}" data-k="color" type="color" value="${esc(p.color || "#444444")}" title="اللون">
-    </div>
-    <div style="margin-bottom:8px">
-      <input style="width:100%;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px"
-        data-i="${i}" data-k="value" value="${esc(p.value)}" title="وصف المكافأة">
-    </div>
-  `).join("");
+  el.innerHTML = prizes.map((p, i) => {
+    const grand = isGrandPrize(p);
+    return `
+      <div class="prize-card ${grand ? "grand-card" : ""}">
+        <div class="prize-card-head">
+          ${grand
+            ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
+            : `<span class="normal-tag">جائزة #${i + 1}</span>`
+          }
+          <span style="font-size:11px;color:var(--gold);font-weight:800">${esc(Number(p.odds || 0))}%</span>
+        </div>
+        <div class="prize-row">
+          <input data-i="${i}" data-k="name" value="${esc(p.name)}" title="اسم الجائزة">
+          <input data-i="${i}" data-k="odds" class="pct" type="number" min="0" max="100" step="0.1" value="${esc(p.odds)}" title="النسبة %">
+          <input data-i="${i}" data-k="color" type="color" value="${esc(p.color || "#444444")}" title="اللون">
+          ${grand
+            ? `<span class="protected-badge" title="الجائزة الكبرى لا يمكن حذفها">🔒 محمية</span>`
+            : `<button type="button" class="del-prize-btn" data-del="${i}" title="حذف الجائزة">🗑 حذف</button>`
+          }
+        </div>
+        <div>
+          <input style="width:100%;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px"
+            data-i="${i}" data-k="value" value="${esc(p.value)}" title="وصف المكافأة">
+        </div>
+      </div>
+    `;
+  }).join("");
 
   el.querySelectorAll("input").forEach(inp => {
     inp.addEventListener("input", () => {
       const i = Number(inp.dataset.i);
       const k = inp.dataset.k;
+      if (!prizes[i]) return;
       prizes[i][k] = k === "odds" ? Number(inp.value) : inp.value;
-      if (k === "name") prizes[i].icon = inferIcon(inp.value, prizes[i].type);
+      if (k === "name") {
+        prizes[i].icon = inferIcon(inp.value, prizes[i].type);
+      }
       updateTotal();
     });
   });
+
+  el.querySelectorAll("[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.del);
+      if (!prizes[idx] || isGrandPrize(prizes[idx])) return;
+      if (prizes.length <= 2) {
+        alert("يجب الإبقاء على جائزتين على الأقل.");
+        return;
+      }
+      prizes.splice(idx, 1);
+      prizes = ensureGrandPrize(prizes);
+      renderEditor();
+      updateTotal();
+    });
+  });
+
   updateTotal();
 }
 
@@ -1736,6 +1864,7 @@ document.getElementById("toggleAdmin").addEventListener("click", () => {
 });
 
 document.getElementById("save").addEventListener("click", () => {
+  prizes = ensureGrandPrize(prizes);
   const sum = prizes.reduce((a, p) => a + Number(p.odds || 0), 0);
   if (Math.abs(sum - 100) > 0.001) {
     alert(`مجموع النسب يجب أن يساوي 100% بالضبط. المجموع الحالي: ${sum.toFixed(1)}%`);
@@ -1753,6 +1882,7 @@ document.getElementById("save").addEventListener("click", () => {
   localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
   localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(tiers));
   renderTiers();
+  renderEditor();
   if (!busy && playerHistory.length === 0) {
     spinsLeft = tiers[activeTierIndex]?.spins || 1;
     document.getElementById("spinsLeft").textContent = spinsLeft;
@@ -1763,7 +1893,14 @@ document.getElementById("save").addEventListener("click", () => {
 });
 
 document.getElementById("add").addEventListener("click", () => {
-  prizes.push({ name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁" });
+  const grandIdx = prizes.findIndex(isGrandPrize);
+  const newItem = { name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁" };
+  if (grandIdx !== -1) {
+    prizes.splice(grandIdx, 0, newItem);
+  } else {
+    prizes.push(newItem);
+  }
+  prizes = ensureGrandPrize(prizes);
   renderEditor();
 });
 
