@@ -161,7 +161,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   position: relative;
 }
 .slot-cabinet.spinning .bulb {
-  animation-duration: 0.35s;
+  animation-duration: 0.45s;
 }
 .marquee {
   display: flex;
@@ -195,8 +195,27 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   padding: 10px;
   height: 246px;
   overflow: hidden;
-  box-shadow: inset 0 16px 26px #000, inset 0 -16px 26px #000;
+  box-shadow: inset 0 22px 32px #000d, inset 0 -22px 32px #000d;
 }
+/* Cylinder top & bottom shading */
+.single-reel-window::before,
+.single-reel-window::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 76px;
+  pointer-events: none;
+  z-index: 3;
+}
+.single-reel-window::before {
+  top: 0;
+  background: linear-gradient(180deg, #06070be6 0%, #06070b77 55%, transparent 100%);
+}
+.single-reel-window::after {
+  bottom: 0;
+  background: linear-gradient(0deg, #06070be6 0%, #06070b77 55%, transparent 100%);
+}
+
 .payline {
   position: absolute;
   left: 6px; right: 6px; top: 50%;
@@ -204,14 +223,17 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   height: 82px;
   border-top: 2px solid #f4c75e99;
   border-bottom: 2px solid #f4c75e99;
-  background: linear-gradient(90deg, #f4c75e0c, #f4c75e22, #f4c75e0c);
+  background: linear-gradient(90deg, #f4c75e08, #f4c75e19, #f4c75e08);
   pointer-events: none;
   z-index: 4;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.16s ease;
+}
+.payline.tick-pulse {
+  transform: translateY(-50%) scaleY(1.03);
 }
 .payline.hit-glow {
   border-color: var(--gold-bright);
-  box-shadow: 0 0 24px #f4c75e88, inset 0 0 16px #f4c75e44;
+  box-shadow: 0 0 22px #f4c75e77, inset 0 0 14px #f4c75e33;
 }
 .payline::before, .payline::after {
   content: "▶";
@@ -229,23 +251,17 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   width: 100%;
   overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(180deg, #10121a, #191c28 50%, #10121a);
+  background: linear-gradient(180deg, #0d0f16, #171a25 50%, #0d0f16);
   border: 1px solid #ffffff14;
 }
 .reel.locked {
   border-color: var(--gold);
-  box-shadow: 0 0 24px #f4c75e55;
-  animation: reelSettle 0.36s ease-out;
-}
-@keyframes reelSettle {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.018); }
-  100% { transform: scale(1); }
+  box-shadow: 0 0 20px #f4c75e44;
 }
 .reel-strip {
   display: flex;
   flex-direction: column;
-  will-change: transform;
+  will-change: transform, filter;
 }
 .slot-cell {
   height: 82px;
@@ -256,6 +272,8 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   padding: 6px 12px;
   text-align: center;
   user-select: none;
+  transform-origin: center center;
+  transition: opacity 0.08s linear;
 }
 .slot-icon { font-size: 26px; line-height: 1.1; }
 .slot-label {
@@ -995,7 +1013,7 @@ function renderTiers() {
     <div class="tier ${idx === activeTierIndex ? "active" : ""}" data-idx="${idx}">
       <strong>${esc(t.amount)}</strong>
       <span>${esc(t.label || "Balance")}</span>
-      <b>${esc(t.spins)} ${t.spins === 1 ? "SPIN" : "SPINS"}</b>
+      <b>${esc(t.spins)}${t.spins === 1 ? "SPIN" : "SPINS"}</b>
     </div>
   `).join("");
 }
@@ -1138,25 +1156,7 @@ async function hydrateHallHistory() {
 function updateBackupStatus() {
   const el = document.getElementById("backupStatus");
   if (el) {
-    el.textContent = `✓ حفظ محلي مزدوج (${hallHistory.length} سجل محفوظ)`;
-  }
-}
-
-function exportHallBackup() {
-  const payload = {
-    app: "RESPAWN_JACKPOT_REEL",
-    exportedAt: new Date().toISOString(),
-    totalRecords: hallHistory.length,
-    hallHistory,
-    prizes,
-    tiers
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const dateStr = new Date().toISOString().slice(0, 10);
-  a.href = url;
-  a.download = `respawn-hall-backup-${dateStr}.json`;
+    el.textContent = `✓ حفظ محلي مزدوج (${hallHistory.length} سجل محفوظ)`; } }  function exportHallBackup() { const payload = { app: "RESPAWN_JACKPOT_REEL", exportedAt: new Date().toISOString(), totalRecords: hallHistory.length, hallHistory, prizes, tiers }; const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); const dateStr = new Date().toISOString().slice(0, 10); a.href = url; a.download = `respawn-hall-backup-${dateStr}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1194,39 +1194,7 @@ function importHallBackupFile(file) {
       saveHallHistory();
       renderHallHistory();
       renderStats();
-      alert(`تم استيراد ودمج السجلات بنجاح. إجمالي السجلات الآن: ${hallHistory.length}`);
-    } catch {
-      alert("تعذر قراءة ملف JSON.");
-    }
-  };
-  reader.readAsText(file);
-}
-
-function inferIcon(name = "", type = "normal") {
-  const up = String(name).toUpperCase();
-  if (type === "jackpot" || up.includes("2 HOUR")) return "👑";
-  if (up.includes("1 HOUR")) return "⚡";
-  if (up.includes("DRINK")) return "🥤";
-  if (up.includes("MIN") || up.includes("HOUR")) return "⏱️";
-  if (up.includes("100")) return "💎";
-  if (up.includes("50")) return "💰";
-  return "🪙";
-}
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-}
-
-function getActivePlayerName() {
-  const clean = currentPlayer.trim();
-  return clean || "لاعب بدون اسم";
-}
-
-function syncPlayerUI() {
-  document.getElementById("activePlayerBadge").textContent = getActivePlayerName();
-  document.getElementById("sessionCountText").textContent = `سبينات الجلسة الحالية: ${playerHistory.length}`;
+      alert(`تم استيراد ودمج السجلات بنجاح. إجمالي السجلات الآن: ${hallHistory.length}`); } catch { alert("تعذر قراءة ملف JSON."); } }; reader.readAsText(file); }  function inferIcon(name = "", type = "normal") { const up = String(name).toUpperCase(); if (type === "jackpot" \vert{}\vert{} up.includes("2 HOUR")) return "👑"; if (up.includes("1 HOUR")) return "⚡"; if (up.includes("DRINK")) return "🥤"; if (up.includes("MIN") \vert{}\vert{} up.includes("HOUR")) return "⏱️"; if (up.includes("100")) return "💎"; if (up.includes("50")) return "💰"; return "🪙"; }  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }  function getActivePlayerName() { const clean = currentPlayer.trim(); return clean \vert{}\vert{} "لاعب بدون اسم"; }  function syncPlayerUI() { document.getElementById("activePlayerBadge").textContent = getActivePlayerName(); document.getElementById("sessionCountText").textContent = `سبينات الجلسة الحالية: ${playerHistory.length}`;
   renderPlayerHistory();
 }
 
@@ -1249,20 +1217,26 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Single Revolving Reel Rendering & Gradual Deceleration Animation */
+/* Realistic Revolving Reel Rendering & Physics */
 function getCellHeight() {
   const firstCell = document.querySelector(".slot-cell");
   return firstCell ? firstCell.getBoundingClientRect().height : 82;
 }
 
-function buildRevolvingStrip(stripEl, finalPrize, spinCount = 44) {
+function buildRevolvingStrip(stripEl, finalPrize, spinCount = 46) {
   const cells = [];
+  let prevIdx = -1;
   for (let i = 0; i < spinCount; i++) {
-    const p = prizes[Math.floor(Math.random() * prizes.length)];
-    cells.push(p);
+    let idx = Math.floor(Math.random() * prizes.length);
+    if (prizes.length > 1 && idx === prevIdx) {
+      idx = (idx + 1) % prizes.length;
+    }
+    prevIdx = idx;
+    cells.push(prizes[idx]);
   }
   cells.push(finalPrize);
-  cells.push(prizes[Math.floor(Math.random() * prizes.length)]);
+  const afterIdx = (prizes.findIndex(p => p === finalPrize) + 1) % prizes.length;
+  cells.push(prizes[afterIdx] || prizes[0]);
 
   stripEl.innerHTML = cells.map(p => `
     <div class="slot-cell" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
@@ -1273,6 +1247,25 @@ function buildRevolvingStrip(stripEl, finalPrize, spinCount = 44) {
   return cells.length;
 }
 
+function applyCylinderPerspective(reelEl, stripEl, currentPos, cellH) {
+  const viewH = reelEl.clientHeight || 246;
+  const centerY = viewH * 0.5;
+  const maxDist = viewH * 0.52;
+  const cellNodes = stripEl.children;
+
+  for (let i = 0; i < cellNodes.length; i++) {
+    const cellCenter = currentPos + i * cellH + cellH * 0.5;
+    if (cellCenter < -cellH * 1.5 || cellCenter > viewH + cellH * 1.5) continue;
+    const norm = Math.max(-1, Math.min(1, (cellCenter - centerY) / maxDist));
+    const absNorm = Math.abs(norm);
+    const scaleY = 1 - absNorm * 0.24;
+    const scaleX = 1 - absNorm * 0.06;
+    const opacity = 1 - absNorm * 0.42;
+    cellNodes[i].style.transform = `scale(${scaleX.toFixed(3)},${scaleY.toFixed(3)})`;
+    cellNodes[i].style.opacity = opacity.toFixed(3);
+  }
+}
+
 function initSingleReel() {
   const reelEl = document.getElementById("reel0");
   const stripEl = document.getElementById("strip0");
@@ -1281,7 +1274,7 @@ function initSingleReel() {
   reelEl.classList.remove("locked");
   paylineEl?.classList.remove("hit-glow");
   stripEl.style.transition = "none";
-  stripEl.style.transform = "translateY(0px)";
+  stripEl.style.filter = "none";
   const sample = prizes[0] || DEFAULTS[0];
   stripEl.innerHTML = [0, 1, 2].map(idx => {
     const p = idx === 1 ? sample : prizes[(idx + 1) % prizes.length];
@@ -1293,7 +1286,9 @@ function initSingleReel() {
     `;
   }).join("");
   const cellH = getCellHeight();
-  stripEl.style.transform = `translateY(${-cellH * 0.5}px)`;
+  const pos = -(cellH - (reelEl.clientHeight / 2 - cellH / 2));
+  stripEl.style.transform = `translateY(${pos}px)`;
+  applyCylinderPerspective(reelEl, stripEl, pos, cellH);
 }
 
 function pickPrize() {
@@ -1308,21 +1303,15 @@ function pickPrize() {
   return prizes[prizes.length - 1];
 }
 
-// High initial speed -> long smooth deceleration -> gentle settle onto payline
-function easeReelSuspense(t) {
-  if (t < 0.25) {
-    const u = t / 0.25;
-    return 0.44 * (u * u * 0.65 + u * 0.35);
+// Natural spin-up -> smooth exponential-like deceleration to a clean stop
+function realisticEase(t) {
+  // Smooth easeOutQuart with a brief initial acceleration ramp so speed feels organic
+  if (t < 0.12) {
+    const u = t / 0.12;
+    return 0.08 * (u * u);
   }
-  if (t < 0.85) {
-    const u = (t - 0.25) / 0.60;
-    const smoothOut = 1 - Math.pow(1 - u, 2.35);
-    return 0.44 + 0.46 * smoothOut;
-  }
-  const u = (t - 0.85) / 0.15;
-  const overshoot = Math.sin(u * Math.PI) * 0.018 * (1 - u);
-  const settle = 1 - Math.pow(1 - u, 3);
-  return 0.90 + 0.10 * settle + overshoot;
+  const u = (t - 0.12) / 0.88;
+  return 0.08 + 0.92 * (1 - Math.pow(1 - u, 3.1));
 }
 
 function spinRevolvingReel() {
@@ -1332,7 +1321,7 @@ function spinRevolvingReel() {
 
   const wonPrize = pickPrize();
   const cellH = getCellHeight();
-  const dur = 5400;
+  const dur = 4800;
 
   const cabinetEl = document.getElementById("slotCabinet");
   const reelEl = document.getElementById("reel0");
@@ -1343,38 +1332,22 @@ function spinRevolvingReel() {
   reelEl.classList.remove("locked");
   paylineEl?.classList.remove("hit-glow");
 
-  const totalCells = buildRevolvingStrip(stripEl, wonPrize, 44);
-  const startOffset = -cellH * 0.5;
+  const totalCells = buildRevolvingStrip(stripEl, wonPrize, 46);
+  const startOffset = -(1 * cellH - (reelEl.clientHeight / 2 - cellH / 2));
   const targetIndex = totalCells - 2;
   const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
 
   stripEl.style.transition = "none";
-  stripEl.style.transform = `translateY(${startOffset}px)`;
-  stripEl.getBoundingClientRect();
+  stripEl.style.transform = `translateY(${startOffset}px)`; stripEl.style.filter = "none"; applyCylinderPerspective(reelEl, stripEl, startOffset, cellH);  let rafId = null; const startTime = performance.now(); let lastPos = startOffset; let lastTickCell = Math.floor(Math.abs(startOffset) / cellH); const soundEnabled = document.getElementById("sound").checked;  function step(now) { const elapsed = now - startTime; const rawT = Math.min(1, Math.max(0, elapsed / dur)); const easedT = realisticEase(rawT); const currentPos = startOffset + (endOffset - startOffset) * easedT;  const instSpeedPxPerSec = Math.abs(currentPos - lastPos) / 0.016; lastPos = currentPos;  // Subtle vertical blur only during fast movement, clearing completely near stop const blurAmt = Math.min(2.6, Math.max(0, (instSpeedPxPerSec - 550) / 520)) * (1 - Math.pow(rawT, 2)); stripEl.style.transform = `translateY(${currentPos}px)`;
+    stripEl.style.filter = blurAmt > 0.15 ? `blur(${blurAmt.toFixed(2)}px)` : "none"; applyCylinderPerspective(reelEl, stripEl, currentPos, cellH);  // Tick sound & subtle payline pulse each time a cell crosses the center const centerIndex = Math.round((reelEl.clientHeight / 2 - cellH / 2 - currentPos) / cellH); if (centerIndex !== lastTickCell) { lastTickCell = centerIndex; if (soundEnabled) { playCellTickSound(rawT); } if (rawT > 0.65 && paylineEl) { paylineEl.classList.add("tick-pulse"); setTimeout(() => paylineEl.classList.remove("tick-pulse"), 90); } }  if (rawT < 1) { rafId = requestAnimationFrame(step); } else { stripEl.style.transform = `translateY(${endOffset}px)`;
+      stripEl.style.filter = "none";
+      applyCylinderPerspective(reelEl, stripEl, endOffset, cellH);
 
-  if (document.getElementById("sound").checked) {
-    playSlotSpinSound(dur / 1000);
-  }
-
-  let rafId = null;
-  const startTime = performance.now();
-
-  function step(now) {
-    const elapsed = now - startTime;
-    const rawT = Math.min(1, Math.max(0, elapsed / dur));
-    const easedT = easeReelSuspense(rawT);
-    const currentPos = startOffset + (endOffset - startOffset) * easedT;
-    stripEl.style.transform = `translateY(${currentPos}px)`;
-
-    if (rawT < 1) {
-      rafId = requestAnimationFrame(step);
-    } else {
-      stripEl.style.transform = `translateY(${endOffset}px)`;
       cabinetEl?.classList.remove("spinning");
       reelEl.classList.add("locked");
       paylineEl?.classList.add("hit-glow");
 
-      if (document.getElementById("sound").checked) {
+      if (soundEnabled) {
         playReelLockSound(2);
       }
 
@@ -1389,7 +1362,7 @@ function spinRevolvingReel() {
           pendingSummaryAfterClose = true;
         }
         showWinModal(wonPrize);
-      }, 420);
+      }, 360);
     }
   }
 
@@ -1403,7 +1376,7 @@ function showWinModal(prize) {
   const isTwoHours = isGrandPrize(prize);
 
   document.getElementById("winLabel").textContent = isTwoHours ? "👑 GRAND JACKPOT UNLOCKED 👑" : "REWARD UNLOCKED";
-  document.getElementById("winTitle").textContent = `${prize.icon || "🎁"} ${prize.name}`;
+  document.getElementById("winTitle").textContent = `${prize.icon \vert{}\vert{} "🎁"} ${prize.name}`;
   document.getElementById("winDesc").textContent = `${prize.value} — للاعب: ${getActivePlayerName()}`;
 
   box.classList.remove("jackpot");
@@ -1516,484 +1489,4 @@ function renderPlayerHistory() {
         <strong>${esc(h.icon)} ${esc(h.name)}</strong> <small>#${playerHistory.length - idx}</small><br>
         <small>${esc(h.value)}</small>
       </div>
-      <small>${esc(h.time)}</small>
-    </div>
-  `).join("");
-}
-
-function renderHallHistory() {
-  const el = document.getElementById("hallHistory");
-  if (!hallHistory.length) {
-    el.innerHTML = `<div class="muted">لا توجد سبينات مسجلة في الصالة بعد.</div>`;
-    return;
-  }
-  el.innerHTML = hallHistory.slice(0, 100).map(h => `
-    <div class="history-item">
-      <div>
-        <span class="tag-player">${esc(h.player)}</span>
-        <strong>${esc(h.icon)} ${esc(h.name)}</strong><br>
-        <small>${esc(h.value)}</small>
-      </div>
-      <small>${esc(h.time)}</small>
-    </div>
-  `).join("");
-}
-
-function renderStats() {
-  const el = document.getElementById("prizeStats");
-  if (!hallHistory.length) {
-    el.innerHTML = `<div class="muted">ستظهر إحصائيات الجوائز الأكثر ربحاً بعد أول سبين.</div>`;
-    return;
-  }
-  const counts = new Map();
-  hallHistory.forEach(h => {
-    counts.set(h.name, (counts.get(h.name) || 0) + 1);
-  });
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const totalSpins = hallHistory.length;
-
-  el.innerHTML = sorted.map(([name, count]) => {
-    const pct = ((count / totalSpins) * 100).toFixed(1);
-    return `
-      <div class="stat-item">
-        <div class="stat-top">
-          <span>${esc(name)}</span>
-          <span style="color:var(--gold)">${count} مرة (${pct}%)</span>
-        </div>
-        <div class="stat-bar">
-          <div class="stat-fill" style="width:${pct}%"></div>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-/* End-of-Session Summary Modal */
-function parseTotalsFromHistory(list) {
-  let bonusSyp = 0;
-  let freeMinutes = 0;
-  const grouped = new Map();
-
-  list.forEach(item => {
-    const combinedText = `${item.name} ${item.value}`.toUpperCase();
-    const sypMatch = combinedText.match(/(\d+)\s*SYP/) || (combinedText.includes("BALANCE") ? item.name.match(/(\d+)/) : null);
-    if (sypMatch) bonusSyp += Number(sypMatch[1]) || 0;
-
-    const hourMatch = combinedText.match(/(\d+)\s*HOUR/);
-    const minMatch = combinedText.match(/(\d+)\s*MIN/);
-    if (hourMatch) freeMinutes += (Number(hourMatch[1]) || 0) * 60;
-    if (minMatch) freeMinutes += Number(minMatch[1]) || 0;
-
-    const key = `${item.name}||${item.value}`;
-    const prev = grouped.get(key) || { name: item.name, value: item.value, icon: item.icon || "🎁", count: 0 };
-    prev.count += 1;
-    grouped.set(key, prev);
-  });
-
-  return { bonusSyp, freeMinutes, grouped: [...grouped.values()] };
-}
-
-function formatDuration(totalMin) {
-  if (!totalMin) return "0 دقيقة";
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  if (h && m) return `${h} ساعة و ${m} دقيقة`;
-  if (h) return `${h} ساعة`;
-  return `${m} دقيقة`;
-}
-
-function openSummaryModal() {
-  const { bonusSyp, freeMinutes, grouped } = parseTotalsFromHistory(playerHistory);
-  document.getElementById("sumPlayerName").textContent = getActivePlayerName();
-  document.getElementById("sumSpinCount").textContent = playerHistory.length;
-  document.getElementById("sumBonusSyp").textContent = `${bonusSyp} SYP`;
-  document.getElementById("sumFreeTime").textContent = formatDuration(freeMinutes);
-
-  const gEl = document.getElementById("sumGroupedList");
-  if (!grouped.length) {
-    gEl.innerHTML = `<div class="muted">لا توجد جوائز مسجلة في هذه الجلسة.</div>`;
-  } else {
-    gEl.innerHTML = grouped.map(g => `
-      <div class="grouped-row">
-        <span><strong>${esc(g.icon)} ${g.count}× ${esc(g.name)}</strong> <small style="color:#9aa0b4">(${esc(g.value)})</small></span>
-        <span style="color:var(--gold);font-weight:800">×${g.count}</span>
-      </div>
-    `).join("");
-  }
-
-  const dEl = document.getElementById("sumDetailedList");
-  const ordered = [...playerHistory].reverse();
-  dEl.innerHTML = ordered.length
-    ? ordered.map((h, i) => `
-        <div class="history-item">
-          <span><strong>#${i + 1}</strong> ${esc(h.icon)} ${esc(h.name)} <small>(${esc(h.value)})</small></span>
-          <small>${esc(h.time)}</small>
-        </div>
-      `).join("")
-    : `<div class="muted">لا توجد تفاصيل بعد.</div>`;
-
-  document.getElementById("summaryOverlay").classList.add("show");
-}
-
-function buildSummaryPlainText() {
-  const { bonusSyp, freeMinutes, grouped } = parseTotalsFromHistory(playerHistory);
-  const lines = [
-    `اللاعب: ${getActivePlayerName()}`,
-    `عدد السبينات: ${playerHistory.length}`,
-    `إجمالي الرصيد الإضافي: ${bonusSyp} SYP`,
-    `إجمالي الوقت المجاني: ${formatDuration(freeMinutes)}`,
-    `--- الجوائز المجمعة ---`,
-    ...grouped.map(g => `- ${g.count}x ${g.name} (${g.value})`)
-  ];
-  return lines.join("\n");
-}
-
-/* Prize Editor */
-function renderEditor() {
-  const el = document.getElementById("prizeEditor");
-  el.innerHTML = prizes.map((p, i) => {
-    const grand = isGrandPrize(p);
-    return `
-      <div class="prize-card ${grand ? "grand-card" : ""}">
-        <div class="prize-card-head">
-          ${grand
-            ? `<span class="grand-tag">👑 الجائزة الكبرى (غير قابلة للحذف)</span>`
-            : `<span class="normal-tag">جائزة #${i + 1}</span>`
-          }
-          <span style="font-size:11px;color:var(--gold);font-weight:800">${esc(Number(p.odds || 0))}%</span>
-        </div>
-        <div class="prize-row">
-          <input data-i="${i}" data-k="name" value="${esc(p.name)}" title="اسم الجائزة">
-          <input data-i="${i}" data-k="odds" class="pct" type="number" min="0" max="100" step="0.1" value="${esc(p.odds)}" title="النسبة %">
-          <input data-i="${i}" data-k="color" type="color" value="${esc(p.color || "#444444")}" title="اللون">
-          ${grand
-            ? `<span class="protected-badge" title="الجائزة الكبرى لا يمكن حذفها">🔒 محمية</span>`
-            : `<button type="button" class="del-prize-btn" data-del="${i}" title="حذف الجائزة">🗑 حذف</button>`
-          }
-        </div>
-        <div>
-          <input style="width:100%;background:#090a0f;border:1px solid #ffffff22;border-radius:8px;color:white;padding:8px;font-size:12px"
-            data-i="${i}" data-k="value" value="${esc(p.value)}" title="وصف المكافأة">
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  el.querySelectorAll("input").forEach(inp => {
-    inp.addEventListener("input", () => {
-      const i = Number(inp.dataset.i);
-      const k = inp.dataset.k;
-      if (!prizes[i]) return;
-      prizes[i][k] = k === "odds" ? Number(inp.value) : inp.value;
-      if (k === "name") {
-        prizes[i].icon = inferIcon(inp.value, prizes[i].type);
-      }
-      updateTotal();
-    });
-  });
-
-  el.querySelectorAll("[data-del]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.del);
-      if (!prizes[idx] || isGrandPrize(prizes[idx])) return;
-      if (prizes.length <= 2) {
-        alert("يجب الإبقاء على جائزتين على الأقل.");
-        return;
-      }
-      prizes.splice(idx, 1);
-      prizes = ensureGrandPrize(prizes);
-      renderEditor();
-      updateTotal();
-    });
-  });
-
-  updateTotal();
-}
-
-function updateTotal() {
-  const sum = prizes.reduce((a, p) => a + Number(p.odds || 0), 0);
-  const el = document.getElementById("total");
-  el.textContent = `مجموع النسب: ${sum.toFixed(1)}%`;
-  el.classList.toggle("bad", Math.abs(sum - 100) > 0.001);
-}
-
-/* Web Audio Sound Effects */
-function getAudioCtx() {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!getAudioCtx.ctx) getAudioCtx.ctx = new Ctx();
-  if (getAudioCtx.ctx.state === "suspended") getAudioCtx.ctx.resume().catch(() => {});
-  return getAudioCtx.ctx;
-}
-
-function playSlotSpinSound(durationSec = 5.4) {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const totalTicks = 42;
-    for (let i = 0; i < totalTicks; i++) {
-      const progress = i / totalTicks;
-      const t = now + Math.pow(progress, 1.85) * (durationSec - 0.35);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      const pitch = 680 - progress * 340 + (1 - progress) * 140;
-      osc.frequency.setValueAtTime(pitch, t);
-      osc.frequency.exponentialRampToValueAtTime(190, t + 0.04);
-      gain.gain.setValueAtTime(0.024 + (1 - progress) * 0.015, t);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.045);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.05);
-    }
-  } catch {}
-}
-
-function playReelLockSound(reelIdx) {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    const baseFreq = 220 + reelIdx * 65;
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(90, now + 0.16);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.19);
-  } catch {}
-}
-
-function playWinChime(isBig) {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = isBig ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now + i * 0.1);
-      gain.gain.setValueAtTime(0.08, now + i * 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.1);
-      osc.stop(now + i * 0.1 + 0.36);
-    });
-  } catch {}
-}
-
-function playJackpotFanfare() {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const sub = ctx.createOscillator();
-    const subGain = ctx.createGain();
-    sub.type = "sine";
-    sub.frequency.setValueAtTime(130, now);
-    sub.frequency.exponentialRampToValueAtTime(42, now + 0.7);
-    subGain.gain.setValueAtTime(0.25, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
-    sub.connect(subGain);
-    subGain.connect(ctx.destination);
-    sub.start(now);
-    sub.stop(now + 0.78);
-
-    const fanfareNotes = [
-      { f: 523.25, t: 0.05, d: 0.22 },
-      { f: 659.25, t: 0.22, d: 0.22 },
-      { f: 783.99, t: 0.39, d: 0.24 },
-      { f: 1046.50, t: 0.62, d: 0.55 },
-      { f: 1318.51, t: 1.05, d: 0.35 },
-      { f: 1567.98, t: 1.35, d: 1.15 }
-    ];
-
-    fanfareNotes.forEach(n => {
-      [-6, 6].forEach(detune => {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(n.f, now + n.t);
-        osc.detune.setValueAtTime(detune, now + n.t);
-
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(900, now + n.t);
-        filter.frequency.exponentialRampToValueAtTime(3400, now + n.t + 0.12);
-        filter.frequency.exponentialRampToValueAtTime(1400, now + n.t + n.d);
-
-        gain.gain.setValueAtTime(0.001, now + n.t);
-        gain.gain.linearRampToValueAtTime(0.075, now + n.t + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now + n.t);
-        osc.stop(now + n.t + n.d + 0.04);
-      });
-    });
-  } catch {}
-}
-
-/* Event Listeners */
-document.getElementById("playerNameInput").addEventListener("input", e => {
-  const val = e.target.value;
-  if (val.trim() !== currentPlayer.trim() && playerHistory.length > 0 && currentPlayer.trim() !== "") {
-    playerHistory = [];
-    pendingSummaryAfterClose = false;
-  }
-  currentPlayer = val;
-  syncPlayerUI();
-});
-
-document.getElementById("newPlayerBtn").addEventListener("click", () => startNewPlayer(true));
-document.getElementById("openSummaryBtn").addEventListener("click", openSummaryModal);
-
-document.getElementById("tiers").addEventListener("click", e => {
-  const tier = e.target.closest(".tier");
-  if (!tier || busy) return;
-  activeTierIndex = Number(tier.dataset.idx) || 0;
-  renderTiers();
-  spinsLeft = tiers[activeTierIndex]?.spins || 1;
-  document.getElementById("spinsLeft").textContent = spinsLeft;
-  updateSpinButtons();
-});
-
-document.getElementById("spin").addEventListener("click", spinRevolvingReel);
-document.getElementById("leverBtn").addEventListener("click", spinRevolvingReel);
-
-document.getElementById("close").addEventListener("click", () => {
-  document.getElementById("overlay").classList.remove("show");
-  updateSpinButtons();
-  if (pendingSummaryAfterClose) {
-    pendingSummaryAfterClose = false;
-    openSummaryModal();
-  }
-});
-
-document.getElementById("closeSummaryBtn").addEventListener("click", () => {
-  document.getElementById("summaryOverlay").classList.remove("show");
-});
-
-document.getElementById("nextPlayerBtn").addEventListener("click", () => {
-  document.getElementById("summaryOverlay").classList.remove("show");
-  startNewPlayer(true);
-});
-
-document.getElementById("copySummaryBtn").addEventListener("click", async () => {
-  const text = buildSummaryPlainText();
-  try {
-    await navigator.clipboard.writeText(text);
-    alert("تم نسخ ملخص الجوائز بنجاح!");
-  } catch {
-    prompt("انسخ الملخص من هنا:", text);
-  }
-});
-
-document.getElementById("toggleAdmin").addEventListener("click", () => {
-  document.getElementById("admin").classList.toggle("open");
-});
-
-document.getElementById("save").addEventListener("click", () => {
-  prizes = ensureGrandPrize(prizes);
-  const sum = prizes.reduce((a, p) => a + Number(p.odds || 0), 0);
-  if (Math.abs(sum - 100) > 0.001) {
-    alert(`مجموع النسب يجب أن يساوي 100% بالضبط. المجموع الحالي: ${sum.toFixed(1)}%`);
-    return;
-  }
-  if (prizes.some(p => !String(p.name || "").trim() || Number(p.odds) < 0)) {
-    alert("يرجى التحقق من أسماء الجوائز ونسبها.");
-    return;
-  }
-  tiers = tiers.map((t, idx) => ({
-    amount: Math.max(0, Number(t.amount) || 0),
-    spins: Math.max(1, Math.floor(Number(t.spins) || DEFAULT_TIERS[idx].spins)),
-    label: String(t.label || "Balance")
-  }));
-  localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
-  localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(tiers));
-  renderTiers();
-  renderEditor();
-  if (!busy && playerHistory.length === 0) {
-    spinsLeft = tiers[activeTierIndex]?.spins || 1;
-    document.getElementById("spinsLeft").textContent = spinsLeft;
-    updateSpinButtons();
-  }
-  initSingleReel();
-  alert("تم حفظ الجوائز والنسب والباقات بنجاح.");
-});
-
-document.getElementById("add").addEventListener("click", () => {
-  const grandIdx = prizes.findIndex(isGrandPrize);
-  const newItem = { name: "NEW PRIZE", value: "Describe reward", odds: 0, color: "#555555", type: "normal", icon: "🎁" };
-  if (grandIdx !== -1) {
-    prizes.splice(grandIdx, 0, newItem);
-  } else {
-    prizes.push(newItem);
-  }
-  prizes = ensureGrandPrize(prizes);
-  renderEditor();
-});
-
-document.getElementById("exportBackupBtn").addEventListener("click", exportHallBackup);
-document.getElementById("importBackupBtn").addEventListener("click", () => {
-  document.getElementById("importFileInput").click();
-});
-document.getElementById("importFileInput").addEventListener("change", e => {
-  const file = e.target.files?.[0];
-  if (file) importHallBackupFile(file);
-  e.target.value = "";
-});
-
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(btn.dataset.tab).classList.add("active");
-  });
-});
-
-document.getElementById("clearPlayerHistory").addEventListener("click", () => {
-  playerHistory = [];
-  pendingSummaryAfterClose = false;
-  syncPlayerUI();
-});
-
-document.getElementById("clearHallHistory").addEventListener("click", () => {
-  if (!confirm("هل أنت متأكد من مسح سجل الصالة بالكامل؟")) return;
-  hallHistory = [];
-  saveHallHistory();
-  renderHallHistory();
-  renderStats();
-});
-
-/* Initial Render */
-document.getElementById("spinsLeft").textContent = spinsLeft;
-renderTiers();
-renderTierEditor();
-initSingleReel();
-renderEditor();
-syncPlayerUI();
-renderHallHistory();
-renderStats();
-updateBackupStatus();
-updateSpinButtons();
-hydrateHallHistory();
-</script>
-</body>
-</html>
+      <small>${esc(h.
