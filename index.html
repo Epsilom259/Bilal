@@ -54,20 +54,22 @@ header {
 .subbrand { font-size: 10px; letter-spacing: 3px; color: #999; margin-top: 3px; }
 .header-right { color: var(--gold); font-size: 12px; letter-spacing: 2px; font-weight: bold; }
 
-main { max-width: 1180px; margin: auto; padding: 24px 16px 40px; }
+main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 .hero { text-align: center; margin: 10px 0 24px; }
 .eyebrow { color: var(--gold); letter-spacing: 4px; font-size: 12px; font-weight: bold; }
 .hero h1 { font-size: clamp(28px, 5vw, 52px); margin: 10px 0; font-weight: 1000; }
 .hero h1 em { color: var(--gold); font-style: normal; }
 .hero p { color: #aaa; margin: 0; }
 
-.layout { display: grid; grid-template-columns: 1.45fr .9fr; gap: 22px; align-items: start; }
+/* Slot machine on top, control & logs panel below */
+.layout { display: flex; flex-direction: column; gap: 22px; }
 .panel {
   background: linear-gradient(145deg, #191a22, #101117);
   border: 1px solid #ffffff14;
   border-radius: 22px;
   padding: 22px;
   box-shadow: 0 15px 50px #0007;
+  width: 100%;
 }
 .slot-panel { text-align: center; }
 .section-title { font-size: 13px; color: var(--gold); letter-spacing: 1.5px; font-weight: 900; margin: 0 0 14px; }
@@ -148,7 +150,7 @@ main { max-width: 1180px; margin: auto; padding: 24px 16px 40px; }
 /* Slot Machine Cabinet */
 .slot-cabinet {
   margin: 22px auto 18px;
-  max-width: 560px;
+  max-width: 620px;
   background: linear-gradient(180deg, #2b1e10, #141219 35%, #0b0c11);
   border: 3px solid #d5ad4a;
   border-radius: 26px;
@@ -299,7 +301,7 @@ main { max-width: 1180px; margin: auto; padding: 24px 16px 40px; }
 
 .wheel-note { font-size: 12px; color: #888; margin-top: 10px; }
 
-/* Right Panel: Admin, Tabs, Logs */
+/* Bottom Panel: Admin, Tabs, Logs */
 .muted { color: #999; font-size: 12px; }
 .admin-toggle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .smallbtn {
@@ -597,7 +599,6 @@ main { max-width: 1180px; margin: auto; padding: 24px 16px 40px; }
 
 .footer { text-align: center; color: #666; font-size: 11px; margin-top: 28px; }
 @media (max-width: 880px) {
-  .layout { grid-template-columns: 1fr; }
   .header-right { display: none; }
   .panel { padding: 16px; }
   .reels-window { height: 205px; }
@@ -883,7 +884,6 @@ function buildReelStrip(stripEl, finalPrize, spinCount = 24) {
     const p = prizes[Math.floor(Math.random() * prizes.length)];
     cells.push(p);
   }
-  // Center cell is at index 1 when transform is -76px
   cells.push(finalPrize);
   cells.push(prizes[Math.floor(Math.random() * prizes.length)]);
 
@@ -913,7 +913,6 @@ function initSlotReels() {
         </div>
       `;
     }).join("");
-    // Center row (index 1) aligned to payline
     const cellH = getCellHeight();
     stripEl.style.transform = `translateY(${-cellH * 0.5}px)`;
   }
@@ -957,13 +956,12 @@ function spinSlots() {
     const count = 20 + idx * 8;
     const totalCells = buildReelStrip(stripEl, wonPrize, count);
     const startOffset = -cellH * 0.5;
-    // Target index is (totalCells - 2) so the middle of that cell sits at the center of the 3-row window
     const targetIndex = totalCells - 2;
     const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
 
     stripEl.style.transition = "none";
     stripEl.style.transform = `translateY(${startOffset}px)`;
-    stripEl.getBoundingClientRect(); // force reflow
+    stripEl.getBoundingClientRect();
 
     requestAnimationFrame(() => {
       stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.12, 0.78, 0.16, 1)`;
@@ -1029,17 +1027,14 @@ function triggerGrandJackpotEffects() {
   document.body.classList.add("shake-screen");
   setTimeout(() => document.body.classList.remove("shake-screen"), 700);
 
-  // Golden flash burst
   const flash = document.createElement("div");
   flash.className = "jackpot-flash";
   document.body.appendChild(flash);
   setTimeout(() => flash.remove(), 900);
 
-  // Multi-wave confetti
   spawnConfetti(150);
   setTimeout(() => spawnConfetti(90), 550);
 
-  // Rising golden light orbs
   for (let i = 0; i < 22; i++) {
     const orb = document.createElement("div");
     orb.className = "light-orb";
@@ -1053,7 +1048,6 @@ function triggerGrandJackpotEffects() {
     setTimeout(() => orb.remove(), 4600);
   }
 
-  // Bursting sparkles & crowns
   const glyphs = ["✦", "★", "👑", "✨", "💛"];
   for (let i = 0; i < 28; i++) {
     const sp = document.createElement("div");
@@ -1359,7 +1353,6 @@ function playJackpotFanfare() {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Sub-bass impact
     const sub = ctx.createOscillator();
     const subGain = ctx.createGain();
     sub.type = "sine";
@@ -1372,7 +1365,6 @@ function playJackpotFanfare() {
     sub.start(now);
     sub.stop(now + 0.78);
 
-    // Royal Brass Fanfare (C5 - G5 - C6 - E6 - G6 - C7)
     const fanfareNotes = [
       { f: 523.25, t: 0.05, d: 0.22 },
       { f: 659.25, t: 0.22, d: 0.22 },
