@@ -999,13 +999,13 @@ const CATEGORY_LABELS = {
 };
 
 const DEFAULTS = [
-  { name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", category: "balance", icon: "🪙", noRepeat: false },
-  { name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", category: "balance", icon: "💰", noRepeat: false },
-  { name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", category: "balance", icon: "💎", noRepeat: false },
-  { name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", category: "hours", icon: "⏱️", noRepeat: false },
-  { name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", category: "other", icon: "🥤", noRepeat: false },
-  { name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", category: "hours", icon: "⚡", noRepeat: false },
-  { name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", category: "hours", icon: "👑", noRepeat: false }
+  { id: "p_30_bal", name: "30 BALANCE", value: "30 SYP BONUS BALANCE", odds: 30, color: "#273a59", type: "normal", category: "balance", icon: "🪙", noRepeat: false },
+  { id: "p_50_bal", name: "50 BALANCE", value: "50 SYP BONUS BALANCE", odds: 25, color: "#3d3158", type: "normal", category: "balance", icon: "💰", noRepeat: false },
+  { id: "p_100_bal", name: "100 BALANCE", value: "100 SYP BONUS BALANCE", odds: 20, color: "#245b51", type: "normal", category: "balance", icon: "💎", noRepeat: false },
+  { id: "p_30_min", name: "30 MINUTES", value: "30 MIN FREE PLAY", odds: 12, color: "#8a5a26", type: "medium", category: "hours", icon: "⏱️", noRepeat: false },
+  { id: "p_drink", name: "FREE DRINK", value: "A FREE DRINK", odds: 8, color: "#773044", type: "medium", category: "other", icon: "🥤", noRepeat: false },
+  { id: "p_1_hr", name: "1 HOUR", value: "1 HOUR FREE PLAY", odds: 4, color: "#926d18", type: "big", category: "hours", icon: "⚡", noRepeat: false },
+  { id: "p_2_hr", name: "2 HOURS", value: "2 HOURS FREE PLAY", odds: 1, color: "#b52235", type: "jackpot", category: "hours", icon: "👑", noRepeat: false }
 ];
 
 const DEFAULT_TIERS = [
@@ -1030,7 +1030,7 @@ let activeTierIndex = 0;
 let spinsLeft = tiers[0]?.spins || 1;
 let busy = false;
 let pendingSummaryAfterClose = false;
-let lastWonPrizeName = null;
+let lastWonPrize = null;
 
 function isGrandPrize(prize) {
   if (!prize) return false;
@@ -1058,10 +1058,11 @@ function inferIcon(name = "", type = "normal", category = "other") {
 
 function ensureGrandPrize(list) {
   const arr = Array.isArray(list) && list.length
-    ? list.map(p => {
+    ? list.map((p, idx) => {
         const cat = inferCategory(p);
         return {
           ...p,
+          id: p.id || `prize_${idx}_${Math.random().toString(36).slice(2, 7)}`,
           category: cat,
           icon: p.icon || inferIcon(p.name, p.type, cat),
           noRepeat: Boolean(p.noRepeat)
@@ -1075,6 +1076,7 @@ function ensureGrandPrize(list) {
   }
   if (grandIdx !== -1) {
     arr[grandIdx].type = "jackpot";
+    arr[grandIdx].id = arr[grandIdx].id || "p_2_hr";
     arr[grandIdx].category = arr[grandIdx].category || "hours";
     arr[grandIdx].icon = arr[grandIdx].icon || "👑";
     arr[grandIdx].noRepeat = Boolean(arr[grandIdx].noRepeat);
@@ -1343,7 +1345,7 @@ function syncPlayerUI() {
 function startNewPlayer(focusInput = true) {
   playerHistory = [];
   pendingSummaryAfterClose = false;
-  lastWonPrizeName = null;
+  lastWonPrize = null;
   currentPlayer = "";
   const inp = document.getElementById("playerNameInput");
   inp.value = "";
@@ -1360,20 +1362,74 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Single Revolving Reel Rendering & Animation (Restored from Respawn spin.txt) */
+/* Single Revolving Reel Rendering & Animation */
 function getCellHeight() {
   const firstCell = document.querySelector(".slot-cell");
   return firstCell ? firstCell.getBoundingClientRect().height : 82;
 }
 
-function buildRevolvingStrip(stripEl, finalPrize, spinCount = 30) {
-  const cells = [];
-  for (let i = 0; i < spinCount; i++) {
-    const p = prizes[Math.floor(Math.random() * prizes.length)];
-    cells.push(p);
+function isSamePrizeItem(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  return String(a.name || "").trim() === String(b.name || "").trim();
+}
+
+function shuffledPrizeBag() {
+  const bag = [...prizes];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
   }
+  return bag;
+}
+
+function pickNonAdjacentPrize(avoidPrev, avoidNext = null) {
+  const candidates = prizes.filter(p => !isSamePrizeItem(p, avoidPrev) && !isSamePrizeItem(p, avoidNext));
+  if (candidates.length > 0) {
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  const fallback = prizes.filter(p => !isSamePrizeItem(p, avoidPrev));
+  if (fallback.length > 0) {
+    return fallback[Math.floor(Math.random() * fallback.length)];
+  }
+  return prizes[Math.floor(Math.random() * prizes.length)];
+}
+
+function buildRevolvingStrip(stripEl, finalPrize, spinCount = 48) {
+  const cells = [];
+  let bag = shuffledPrizeBag();
+  let prevPrize = null;
+
+  for (let i = 0; i < spinCount; i++) {
+    if (bag.length === 0) bag = shuffledPrizeBag();
+    let candidate = bag.pop();
+    if (isSamePrizeItem(candidate, prevPrize)) {
+      const altIndex = bag.findIndex(item => !isSamePrizeItem(item, prevPrize));
+      if (altIndex !== -1) {
+        const [picked] = bag.splice(altIndex, 1);
+        bag.push(candidate);
+        candidate = picked;
+      } else {
+        candidate = pickNonAdjacentPrize(prevPrize);
+      }
+    }
+    cells.push(candidate);
+    prevPrize = candidate;
+  }
+
+  // Ensure the cell right before finalPrize is not identical to finalPrize
+  if (cells.length > 0 && isSamePrizeItem(cells[cells.length - 1], finalPrize)) {
+    const prevOfPrev = cells.length > 1 ? cells[cells.length - 2] : null;
+    cells[cells.length - 1] = pickNonAdjacentPrize(prevOfPrev, finalPrize);
+  }
+
+  const targetIndex = cells.length;
   cells.push(finalPrize);
-  cells.push(prizes[Math.floor(Math.random() * prizes.length)]);
+
+  // Ensure the cell right after finalPrize is not identical to finalPrize
+  const afterPrize = pickNonAdjacentPrize(finalPrize);
+  cells.push(afterPrize);
+  cells.push(pickNonAdjacentPrize(afterPrize, finalPrize));
 
   stripEl.innerHTML = cells.map(p => `
     <div class="slot-cell" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
@@ -1381,7 +1437,8 @@ function buildRevolvingStrip(stripEl, finalPrize, spinCount = 30) {
       <div class="slot-label">${esc(p.name)}</div>
     </div>
   `).join("");
-  return cells.length;
+
+  return { targetIndex, totalCells: cells.length };
 }
 
 function initSingleReel() {
@@ -1406,8 +1463,8 @@ function initSingleReel() {
 }
 
 function pickPrize() {
-  const candidates = prizes.filter(p => !(p.noRepeat && lastWonPrizeName && p.name === lastWonPrizeName));
-  const pool = candidates.length > 0 ? candidates : prizes;
+  const filtered = prizes.filter(p => !(p.noRepeat && lastWonPrize && isSamePrizeItem(p, lastWonPrize)));
+  const pool = filtered.length > 0 ? filtered : prizes;
 
   const total = pool.reduce((s, p) => s + Math.max(0, Number(p.odds) || 0), 0);
   if (total <= 0) return pool[Math.floor(Math.random() * pool.length)];
@@ -1427,19 +1484,21 @@ function spinRevolvingReel() {
 
   const wonPrize = pickPrize();
   const cellH = getCellHeight();
-  const dur = 4200;
+  const minCells = Math.max(36, prizes.length * 5);
+  const randomExtraCells = Math.floor(Math.random() * Math.max(8, prizes.length * 2));
+  const spinCellsCount = minCells + randomExtraCells;
+  const dur = 4100 + Math.floor(Math.random() * 550);
 
   if (document.getElementById("sound").checked) {
-    playSlotSpinSound(4.1);
+    playSlotSpinSound(dur / 1000);
   }
 
   const reelEl = document.getElementById("reel0");
   const stripEl = document.getElementById("strip0");
   reelEl.classList.remove("locked");
 
-  const totalCells = buildRevolvingStrip(stripEl, wonPrize, 32);
+  const { targetIndex } = buildRevolvingStrip(stripEl, wonPrize, spinCellsCount);
   const startOffset = -cellH * 0.5;
-  const targetIndex = totalCells - 2;
   const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
 
   stripEl.style.transition = "none";
@@ -1447,7 +1506,7 @@ function spinRevolvingReel() {
   stripEl.getBoundingClientRect();
 
   requestAnimationFrame(() => {
-    stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.09, 0.76, 0.14, 1)`;
+    stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.08, 0.78, 0.14, 1)`;
     stripEl.style.transform = `translateY(${endOffset}px)`;
   });
 
@@ -1464,7 +1523,7 @@ function spinRevolvingReel() {
     document.getElementById("spinsLeft").textContent = spinsLeft;
     updateSpinButtons();
 
-    lastWonPrizeName = wonPrize.name;
+    lastWonPrize = { ...wonPrize };
     recordWin(wonPrize);
     if (spinsLeft === 0) {
       pendingSummaryAfterClose = true;
@@ -2004,7 +2063,7 @@ document.getElementById("playerNameInput").addEventListener("input", e => {
   if (val.trim() !== currentPlayer.trim() && playerHistory.length > 0 && currentPlayer.trim() !== "") {
     playerHistory = [];
     pendingSummaryAfterClose = false;
-    lastWonPrizeName = null;
+    lastWonPrize = null;
   }
   currentPlayer = val;
   syncPlayerUI();
@@ -2076,6 +2135,7 @@ document.getElementById("save").addEventListener("click", () => {
   }));
   localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
   localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(tiers));
+  lastWonPrize = null;
   renderTiers();
   renderEditor();
   if (!busy && playerHistory.length === 0) {
@@ -2090,6 +2150,7 @@ document.getElementById("save").addEventListener("click", () => {
 document.getElementById("add").addEventListener("click", () => {
   const grandIdx = prizes.findIndex(isGrandPrize);
   const newItem = {
+    id: `prize_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: "NEW PRIZE",
     value: "Describe reward",
     odds: 0,
@@ -2130,7 +2191,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 document.getElementById("clearPlayerHistory").addEventListener("click", () => {
   playerHistory = [];
   pendingSummaryAfterClose = false;
-  lastWonPrizeName = null;
+  lastWonPrize = null;
   syncPlayerUI();
 });
 
