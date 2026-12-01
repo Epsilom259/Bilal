@@ -1317,7 +1317,7 @@ function getCenterOffsetForIndex(reelEl, cellH, index) {
   return -(index * cellH - (reelEl.clientHeight / 2 - cellH / 2));
 }
 
-function buildRevolvingStrip(stripEl, finalPrize, spinCount = 48) {
+function buildRevolvingStrip(stripEl, finalPrize, spinCount = 44) {
   const cells = [];
   let prevIdx = -1;
   for (let i = 0; i < spinCount; i++) {
@@ -1330,11 +1330,11 @@ function buildRevolvingStrip(stripEl, finalPrize, spinCount = 48) {
   }
   const targetIndex = cells.length;
   cells.push(finalPrize);
-  const afterIdx = (prizes.findIndex(p => p === finalPrize) + 1) % prizes.length;
+  const afterIdx = (prizes.findIndex(p => p.name === finalPrize.name) + 1) % prizes.length;
   cells.push(prizes[afterIdx] || prizes[0]);
 
-  stripEl.innerHTML = cells.map(p => `
-    <div class="slot-cell" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
+  stripEl.innerHTML = cells.map((p, idx) => `
+    <div class="slot-cell" data-prize-name="${esc(p.name)}" data-idx="${idx}" style="background:linear-gradient(180deg, ${esc(p.color || "#222")}44, #0d0f16cc)">
       <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
       <div class="slot-label">${esc(p.name)}</div>
     </div>
@@ -1362,6 +1362,27 @@ function applyCylinderPerspective(reelEl, stripEl, currentPos, cellH) {
   }
 }
 
+// Reads the actual prize cell positioned directly under the center payline
+function getPrizeAtPayline(reelEl, stripEl, currentPos, cellH) {
+  const viewH = reelEl.clientHeight || 246;
+  const centerY = viewH * 0.5;
+  const nodes = stripEl.children;
+  if (!nodes.length) return prizes[0] || DEFAULTS[0];
+
+  let bestIdx = 0;
+  let minDist = Infinity;
+  for (let i = 0; i < nodes.length; i++) {
+    const cellCenter = currentPos + i * cellH + cellH * 0.5;
+    const dist = Math.abs(cellCenter - centerY);
+    if (dist < minDist) {
+      minDist = dist;
+      bestIdx = i;
+    }
+  }
+  const prizeName = nodes[bestIdx]?.dataset?.prizeName;
+  return prizes.find(p => p.name === prizeName) || prizes[bestIdx % prizes.length] || DEFAULTS[0];
+}
+
 function initSingleReel() {
   const reelEl = document.getElementById("reel0");
   const stripEl = document.getElementById("strip0");
@@ -1375,7 +1396,7 @@ function initSingleReel() {
   stripEl.innerHTML = [0, 1, 2].map(idx => {
     const p = idx === 1 ? sample : prizes[(idx + 1) % prizes.length];
     return `
-      <div class="slot-cell">
+      <div class="slot-cell" data-prize-name="${esc(p.name)}">
         <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
         <div class="slot-label">${esc(p.name)}</div>
       </div>
@@ -1418,7 +1439,7 @@ function spinRevolvingReel() {
   busy = true;
   updateSpinButtons();
 
-  const wonPrize = pickPrize();
+  const chosenPrize = pickPrize();
   const cellH = getCellHeight();
   const dur = 4600;
 
@@ -1431,7 +1452,7 @@ function spinRevolvingReel() {
   reelEl.classList.remove("locked");
   paylineEl?.classList.remove("hit-glow");
 
-  const { targetIndex } = buildRevolvingStrip(stripEl, wonPrize, 44);
+  const { targetIndex } = buildRevolvingStrip(stripEl, chosenPrize, 44);
   const startOffset = getCenterOffsetForIndex(reelEl, cellH, 1);
   const endOffset = getCenterOffsetForIndex(reelEl, cellH, targetIndex);
 
@@ -1484,6 +1505,9 @@ function spinRevolvingReel() {
       stripEl.style.filter = "none";
       applyCylinderPerspective(reelEl, stripEl, endOffset, cellH);
 
+      // Read the exact prize visually aligned with the center payline
+      const displayedPrize = getPrizeAtPayline(reelEl, stripEl, endOffset, cellH);
+
       cabinetEl?.classList.remove("spinning");
       reelEl.classList.add("locked");
       paylineEl?.classList.add("hit-glow");
@@ -1498,12 +1522,12 @@ function spinRevolvingReel() {
         document.getElementById("spinsLeft").textContent = spinsLeft;
         updateSpinButtons();
 
-        lastWonPrizeName = wonPrize.name;
-        recordWin(wonPrize);
+        lastWonPrizeName = displayedPrize.name;
+        recordWin(displayedPrize);
         if (spinsLeft === 0) {
           pendingSummaryAfterClose = true;
         }
-        showWinModal(wonPrize);
+        showWinModal(displayedPrize);
       }, 320);
     }
   }
