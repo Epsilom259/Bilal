@@ -843,7 +843,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   <div class="hero">
     <div class="eyebrow">YOUR BALANCE. YOUR CHANCE.</div>
     <h1>REWARD <em>REEL</em></h1>
-    <p>حلقة دوارة واحدة — تُحدد الجائزة وتقف الحلقة عليها بدقة عند خط الفوز</p>
+    <p>حلقة دوارة واحدة — تُحدد الجائزة وتقف الحلقة عليها عند خط الفوز</p>
   </div>
 
   <div class="layout">
@@ -1390,7 +1390,7 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Pre-selected Prize + Exact Stop Alignment */
+/* Previous Revolving Reel Mechanics */
 function getCellHeight() {
   const firstCell = document.querySelector(".slot-cell");
   return firstCell ? firstCell.getBoundingClientRect().height : 82;
@@ -1400,7 +1400,7 @@ function getCenterOffsetForIndex(reelEl, cellH, index) {
   return -(index * cellH - (reelEl.clientHeight / 2 - cellH / 2));
 }
 
-function buildRevolvingStrip(stripEl, chosenPrize, spinCount = 46) {
+function buildRevolvingStrip(stripEl, chosenPrize, spinCount = 44) {
   const cells = [];
   let prevIdx = -1;
   for (let i = 0; i < spinCount; i++) {
@@ -1411,11 +1411,8 @@ function buildRevolvingStrip(stripEl, chosenPrize, spinCount = 46) {
     prevIdx = idx;
     cells.push(prizes[idx]);
   }
-
-  // Place the pre-determined prize at targetIndex so the reel stops right on it
   const targetIndex = cells.length;
   cells.push(chosenPrize);
-
   const afterIdx = (prizes.findIndex(p => p.name === chosenPrize.name) + 1) % prizes.length;
   cells.push(prizes[afterIdx] || prizes[0]);
 
@@ -1473,7 +1470,6 @@ function initSingleReel() {
   applyCylinderPerspective(reelEl, stripEl, pos, cellH);
 }
 
-// Select the winning prize BEFORE starting the spin
 function selectPrizeBeforeSpin() {
   const candidates = prizes.filter(p => !(p.noRepeat && lastWonPrizeName && p.name === lastWonPrizeName));
   const pool = candidates.length > 0 ? candidates : prizes;
@@ -1489,7 +1485,6 @@ function selectPrizeBeforeSpin() {
   return pool[pool.length - 1];
 }
 
-// Continuous monotonic deceleration that comes to rest with zero velocity at targetIndex
 function smoothStopProgress(t) {
   if (t < 0.08) {
     const u = t / 0.08;
@@ -1504,7 +1499,6 @@ function spinRevolvingReel() {
   busy = true;
   updateSpinButtons();
 
-  // 1) Decide the winning prize before the spin starts
   const chosenPrize = selectPrizeBeforeSpin();
   const cellH = getCellHeight();
   const dur = 4600;
@@ -1518,8 +1512,7 @@ function spinRevolvingReel() {
   reelEl.classList.remove("locked");
   paylineEl?.classList.remove("hit-glow");
 
-  // 2) Place chosenPrize at targetIndex and compute exact stop offset at center payline
-  const { targetIndex } = buildRevolvingStrip(stripEl, chosenPrize, 46);
+  const { targetIndex } = buildRevolvingStrip(stripEl, chosenPrize, 44);
   const startOffset = getCenterOffsetForIndex(reelEl, cellH, 1);
   const endOffset = getCenterOffsetForIndex(reelEl, cellH, targetIndex);
 
@@ -1567,7 +1560,6 @@ function spinRevolvingReel() {
     if (rawT < 1) {
       rafId = requestAnimationFrame(step);
     } else {
-      // Exact stop directly on chosenPrize at targetIndex
       stripEl.style.transform = `translateY(${endOffset}px)`;
       stripEl.style.filter = "none";
       applyCylinderPerspective(reelEl, stripEl, endOffset, cellH);
