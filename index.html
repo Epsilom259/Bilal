@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RESPAWN | Jackpot Slots</title>
+<title>RESPAWN | Jackpot Reel</title>
 <style>
 :root {
   --gold: #f4c75e;
@@ -61,7 +61,6 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 .hero h1 em { color: var(--gold); font-style: normal; }
 .hero p { color: #aaa; margin: 0; }
 
-/* Slot machine on top, control & logs panel below */
 .layout { display: flex; flex-direction: column; gap: 22px; }
 .panel {
   background: linear-gradient(145deg, #191a22, #101117);
@@ -147,10 +146,10 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 .balance-row label { color: #aaa; font-size: 12px; font-weight: 700; }
 .balance-row strong { color: var(--gold); font-size: 20px; }
 
-/* Slot Machine Cabinet */
+/* Single Revolving Reel Cabinet */
 .slot-cabinet {
   margin: 22px auto 18px;
-  max-width: 620px;
+  max-width: 440px;
   background: linear-gradient(180deg, #2b1e10, #141219 35%, #0b0c11);
   border: 3px solid #d5ad4a;
   border-radius: 26px;
@@ -161,21 +160,24 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
     0 18px 45px #000b;
   position: relative;
 }
+.slot-cabinet.spinning .bulb {
+  animation-duration: 0.35s;
+}
 .marquee {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 8px 12px;
+  padding: 0 6px 12px;
   border-bottom: 1px solid #f4c75e33;
   margin-bottom: 14px;
 }
 .marquee-title {
   font-size: 13px;
   font-weight: 900;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   color: var(--gold);
 }
-.bulbs { display: flex; gap: 7px; }
+.bulbs { display: flex; gap: 6px; }
 .bulb {
   width: 9px; height: 9px; border-radius: 50%;
   background: #ffe58f;
@@ -185,43 +187,46 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 .bulb:nth-child(even) { animation-delay: .55s; background: #ff6b8b; box-shadow: 0 0 10px #ff375f; }
 @keyframes bulbBlink { from { opacity: .35; transform: scale(.85); } to { opacity: 1; transform: scale(1.1); } }
 
-.reels-window {
+.single-reel-window {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
   background: #06070b;
   border: 2px solid #8c6a24;
   border-radius: 18px;
-  padding: 12px;
-  height: 230px;
+  padding: 10px;
+  height: 246px;
   overflow: hidden;
-  box-shadow: inset 0 14px 24px #000, inset 0 -14px 24px #000;
+  box-shadow: inset 0 16px 26px #000, inset 0 -16px 26px #000;
 }
 .payline {
   position: absolute;
   left: 6px; right: 6px; top: 50%;
   transform: translateY(-50%);
-  height: 76px;
-  border-top: 2px solid #f4c75e88;
-  border-bottom: 2px solid #f4c75e88;
-  background: linear-gradient(90deg, #f4c75e08, #f4c75e1c, #f4c75e08);
+  height: 82px;
+  border-top: 2px solid #f4c75e99;
+  border-bottom: 2px solid #f4c75e99;
+  background: linear-gradient(90deg, #f4c75e0c, #f4c75e22, #f4c75e0c);
   pointer-events: none;
   z-index: 4;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.payline.hit-glow {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 24px #f4c75e88, inset 0 0 16px #f4c75e44;
 }
 .payline::before, .payline::after {
   content: "▶";
   position: absolute;
   top: 50%; transform: translateY(-50%);
-  color: var(--gold); font-size: 14px;
-  text-shadow: 0 0 8px var(--gold);
+  color: var(--gold); font-size: 15px;
+  text-shadow: 0 0 10px var(--gold);
 }
-.payline::before { right: 4px; transform: translateY(-50%) rotate(180deg); }
-.payline::after { left: 4px; }
+.payline::before { right: 5px; transform: translateY(-50%) rotate(180deg); }
+.payline::after { left: 5px; }
 
 .reel {
   position: relative;
   height: 100%;
+  width: 100%;
   overflow: hidden;
   border-radius: 12px;
   background: linear-gradient(180deg, #10121a, #191c28 50%, #10121a);
@@ -229,7 +234,13 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 }
 .reel.locked {
   border-color: var(--gold);
-  box-shadow: 0 0 18px #f4c75e33;
+  box-shadow: 0 0 24px #f4c75e55;
+  animation: reelSettle 0.36s ease-out;
+}
+@keyframes reelSettle {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.018); }
+  100% { transform: scale(1); }
 }
 .reel-strip {
   display: flex;
@@ -237,21 +248,21 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
   will-change: transform;
 }
 .slot-cell {
-  height: 76px;
+  height: 82px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4px 6px;
+  padding: 6px 12px;
   text-align: center;
   user-select: none;
 }
-.slot-icon { font-size: 22px; line-height: 1.1; }
+.slot-icon { font-size: 26px; line-height: 1.1; }
 .slot-label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
   color: #fff;
-  margin-top: 3px;
+  margin-top: 4px;
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
@@ -714,7 +725,8 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
 @media (max-width: 880px) {
   .header-right { display: none; }
   .panel { padding: 16px; }
-  .reels-window { height: 205px; }
+  .single-reel-window { height: 222px; }
+  .slot-cell { height: 74px; }
   .tier-editor-row { grid-template-columns: 1fr; }
   .prize-row { grid-template-columns: 1fr .65fr .48fr auto; }
 }
@@ -730,14 +742,14 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
       <div class="subbrand">PLAY. COMPETE. RESPAWN.</div>
     </div>
   </div>
-  <div class="header-right">JACKPOT SLOTS</div>
+  <div class="header-right">JACKPOT REEL</div>
 </header>
 
 <main>
   <div class="hero">
     <div class="eyebrow">YOUR BALANCE. YOUR CHANCE.</div>
-    <h1>REWARD <em>SLOTS</em></h1>
-    <p>كل لفة رابحة — طابق ٣ خانات على خط الفوز واحصد الجائزة</p>
+    <h1>REWARD <em>REEL</em></h1>
+    <p>حلقة دوارة واحدة — أدر الحلقة لتقف على خط الفوز وتحصد الجائزة</p>
   </div>
 
   <div class="layout">
@@ -762,26 +774,24 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
         <strong id="spinsLeft">1</strong>
       </div>
 
-      <div class="slot-cabinet">
+      <div class="slot-cabinet" id="slotCabinet">
         <div class="marquee">
           <div class="bulbs">
-            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
           </div>
-          <div class="marquee-title">RESPAWN JACKPOT SLOTS</div>
+          <div class="marquee-title">RESPAWN REVOLVING REEL</div>
           <div class="bulbs">
-            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
           </div>
         </div>
 
-        <div class="reels-window">
-          <div class="payline"></div>
+        <div class="single-reel-window">
+          <div class="payline" id="payline"></div>
           <div class="reel" id="reel0"><div class="reel-strip" id="strip0"></div></div>
-          <div class="reel" id="reel1"><div class="reel-strip" id="strip1"></div></div>
-          <div class="reel" id="reel2"><div class="reel-strip" id="strip2"></div></div>
         </div>
 
         <div class="controls-row">
-          <button id="spin" class="spinbtn" type="button">SPIN SLOTS</button>
+          <button id="spin" class="spinbtn" type="button">SPIN REEL</button>
           <button id="leverBtn" class="lever-btn" type="button">PULL 🎰</button>
         </div>
       </div>
@@ -850,7 +860,7 @@ main { max-width: 1040px; margin: auto; padding: 24px 16px 40px; }
     </aside>
   </div>
 
-  <div class="footer">RESPAWN GAMING CAVE • JACKPOT SLOTS</div>
+  <div class="footer">RESPAWN GAMING CAVE • JACKPOT REEL</div>
 </main>
 
 <!-- Single Spin Win Modal -->
@@ -1098,7 +1108,7 @@ async function writeIDBHistory(items) {
       const store = tx.objectStore(IDB_STORE);
       store.put(items, IDB_KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(req.error);
+      tx.onerror = () => reject(tx.error);
     });
   } catch {}
 }
@@ -1134,7 +1144,7 @@ function updateBackupStatus() {
 
 function exportHallBackup() {
   const payload = {
-    app: "RESPAWN_JACKPOT_SLOTS",
+    app: "RESPAWN_JACKPOT_REEL",
     exportedAt: new Date().toISOString(),
     totalRecords: hallHistory.length,
     hallHistory,
@@ -1168,7 +1178,7 @@ function importHallBackupFile(file) {
         prizes = ensureGrandPrize(parsed.prizes);
         localStorage.setItem(PRIZES_STORAGE_KEY, JSON.stringify(prizes));
         renderEditor();
-        initSlotReels();
+        initSingleReel();
       }
       if (Array.isArray(parsed.tiers) && parsed.tiers.length === 3) {
         tiers = parsed.tiers.map((t, idx) => ({
@@ -1239,8 +1249,13 @@ function updateSpinButtons() {
   document.getElementById("leverBtn").disabled = disabled;
 }
 
-/* Slot Reel Rendering & Animation */
-function buildReelStrip(stripEl, finalPrize, spinCount = 24) {
+/* Single Revolving Reel Rendering & Gradual Deceleration Animation */
+function getCellHeight() {
+  const firstCell = document.querySelector(".slot-cell");
+  return firstCell ? firstCell.getBoundingClientRect().height : 82;
+}
+
+function buildRevolvingStrip(stripEl, finalPrize, spinCount = 44) {
   const cells = [];
   for (let i = 0; i < spinCount; i++) {
     const p = prizes[Math.floor(Math.random() * prizes.length)];
@@ -1258,31 +1273,27 @@ function buildReelStrip(stripEl, finalPrize, spinCount = 24) {
   return cells.length;
 }
 
-function initSlotReels() {
-  for (let r = 0; r < 3; r++) {
-    const reelEl = document.getElementById(`reel${r}`);
-    const stripEl = document.getElementById(`strip${r}`);
-    reelEl.classList.remove("locked");
-    stripEl.style.transition = "none";
-    stripEl.style.transform = "translateY(0px)";
-    const sample = prizes[r % prizes.length] || DEFAULTS[0];
-    stripEl.innerHTML = [0, 1, 2].map(idx => {
-      const p = idx === 1 ? sample : prizes[(r + idx + 1) % prizes.length];
-      return `
-        <div class="slot-cell">
-          <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
-          <div class="slot-label">${esc(p.name)}</div>
-        </div>
-      `;
-    }).join("");
-    const cellH = getCellHeight();
-    stripEl.style.transform = `translateY(${-cellH * 0.5}px)`;
-  }
-}
-
-function getCellHeight() {
-  const firstCell = document.querySelector(".slot-cell");
-  return firstCell ? firstCell.getBoundingClientRect().height : 76;
+function initSingleReel() {
+  const reelEl = document.getElementById("reel0");
+  const stripEl = document.getElementById("strip0");
+  const paylineEl = document.getElementById("payline");
+  if (!reelEl || !stripEl) return;
+  reelEl.classList.remove("locked");
+  paylineEl?.classList.remove("hit-glow");
+  stripEl.style.transition = "none";
+  stripEl.style.transform = "translateY(0px)";
+  const sample = prizes[0] || DEFAULTS[0];
+  stripEl.innerHTML = [0, 1, 2].map(idx => {
+    const p = idx === 1 ? sample : prizes[(idx + 1) % prizes.length];
+    return `
+      <div class="slot-cell">
+        <div class="slot-icon">${esc(p.icon || inferIcon(p.name, p.type))}</div>
+        <div class="slot-label">${esc(p.name)}</div>
+      </div>
+    `;
+  }).join("");
+  const cellH = getCellHeight();
+  stripEl.style.transform = `translateY(${-cellH * 0.5}px)`;
 }
 
 function pickPrize() {
@@ -1297,59 +1308,92 @@ function pickPrize() {
   return prizes[prizes.length - 1];
 }
 
-function spinSlots() {
+// High initial speed -> long smooth deceleration -> gentle settle onto payline
+function easeReelSuspense(t) {
+  if (t < 0.25) {
+    const u = t / 0.25;
+    return 0.44 * (u * u * 0.65 + u * 0.35);
+  }
+  if (t < 0.85) {
+    const u = (t - 0.25) / 0.60;
+    const smoothOut = 1 - Math.pow(1 - u, 2.35);
+    return 0.44 + 0.46 * smoothOut;
+  }
+  const u = (t - 0.85) / 0.15;
+  const overshoot = Math.sin(u * Math.PI) * 0.018 * (1 - u);
+  const settle = 1 - Math.pow(1 - u, 3);
+  return 0.90 + 0.10 * settle + overshoot;
+}
+
+function spinRevolvingReel() {
   if (busy || spinsLeft <= 0 || !prizes.length) return;
   busy = true;
   updateSpinButtons();
 
   const wonPrize = pickPrize();
   const cellH = getCellHeight();
-  const reelDurations = [2200, 3100, 4100];
+  const dur = 5400;
+
+  const cabinetEl = document.getElementById("slotCabinet");
+  const reelEl = document.getElementById("reel0");
+  const stripEl = document.getElementById("strip0");
+  const paylineEl = document.getElementById("payline");
+
+  cabinetEl?.classList.add("spinning");
+  reelEl.classList.remove("locked");
+  paylineEl?.classList.remove("hit-glow");
+
+  const totalCells = buildRevolvingStrip(stripEl, wonPrize, 44);
+  const startOffset = -cellH * 0.5;
+  const targetIndex = totalCells - 2;
+  const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
+
+  stripEl.style.transition = "none";
+  stripEl.style.transform = `translateY(${startOffset}px)`;
+  stripEl.getBoundingClientRect();
 
   if (document.getElementById("sound").checked) {
-    playSlotSpinSound(4.1);
+    playSlotSpinSound(dur / 1000);
   }
 
-  reelDurations.forEach((dur, idx) => {
-    const reelEl = document.getElementById(`reel${idx}`);
-    const stripEl = document.getElementById(`strip${idx}`);
-    reelEl.classList.remove("locked");
+  let rafId = null;
+  const startTime = performance.now();
 
-    const count = 20 + idx * 8;
-    const totalCells = buildReelStrip(stripEl, wonPrize, count);
-    const startOffset = -cellH * 0.5;
-    const targetIndex = totalCells - 2;
-    const endOffset = -(targetIndex * cellH - (reelEl.clientHeight / 2 - cellH / 2));
+  function step(now) {
+    const elapsed = now - startTime;
+    const rawT = Math.min(1, Math.max(0, elapsed / dur));
+    const easedT = easeReelSuspense(rawT);
+    const currentPos = startOffset + (endOffset - startOffset) * easedT;
+    stripEl.style.transform = `translateY(${currentPos}px)`;
 
-    stripEl.style.transition = "none";
-    stripEl.style.transform = `translateY(${startOffset}px)`;
-    stripEl.getBoundingClientRect();
-
-    requestAnimationFrame(() => {
-      stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.12, 0.78, 0.16, 1)`;
+    if (rawT < 1) {
+      rafId = requestAnimationFrame(step);
+    } else {
       stripEl.style.transform = `translateY(${endOffset}px)`;
-    });
-
-    setTimeout(() => {
+      cabinetEl?.classList.remove("spinning");
       reelEl.classList.add("locked");
+      paylineEl?.classList.add("hit-glow");
+
       if (document.getElementById("sound").checked) {
-        playReelLockSound(idx);
+        playReelLockSound(2);
       }
-    }, dur);
-  });
 
-  setTimeout(() => {
-    busy = false;
-    spinsLeft = Math.max(0, spinsLeft - 1);
-    document.getElementById("spinsLeft").textContent = spinsLeft;
-    updateSpinButtons();
+      setTimeout(() => {
+        busy = false;
+        spinsLeft = Math.max(0, spinsLeft - 1);
+        document.getElementById("spinsLeft").textContent = spinsLeft;
+        updateSpinButtons();
 
-    recordWin(wonPrize);
-    if (spinsLeft === 0) {
-      pendingSummaryAfterClose = true;
+        recordWin(wonPrize);
+        if (spinsLeft === 0) {
+          pendingSummaryAfterClose = true;
+        }
+        showWinModal(wonPrize);
+      }, 420);
     }
-    showWinModal(wonPrize);
-  }, 4350);
+  }
+
+  rafId = requestAnimationFrame(step);
 }
 
 /* Win Modal & Grand 2-Hour Celebration */
@@ -1682,26 +1726,27 @@ function getAudioCtx() {
   return getAudioCtx.ctx;
 }
 
-function playSlotSpinSound(durationSec = 4.0) {
+function playSlotSpinSound(durationSec = 5.4) {
   try {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const totalTicks = 28;
+    const totalTicks = 42;
     for (let i = 0; i < totalTicks; i++) {
       const progress = i / totalTicks;
-      const t = now + Math.pow(progress, 1.45) * (durationSec - 0.25);
+      const t = now + Math.pow(progress, 1.85) * (durationSec - 0.35);
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(520 + progress * 260, t);
-      osc.frequency.exponentialRampToValueAtTime(220, t + 0.035);
-      gain.gain.setValueAtTime(0.03, t);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.04);
+      const pitch = 680 - progress * 340 + (1 - progress) * 140;
+      osc.frequency.setValueAtTime(pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(190, t + 0.04);
+      gain.gain.setValueAtTime(0.024 + (1 - progress) * 0.015, t);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.045);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.045);
+      osc.stop(t + 0.05);
     }
   } catch {}
 }
@@ -1714,15 +1759,15 @@ function playReelLockSound(reelIdx) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    const baseFreq = 190 + reelIdx * 65;
+    const baseFreq = 220 + reelIdx * 65;
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.16);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.16);
+    osc.stop(now + 0.19);
   } catch {}
 }
 
@@ -1828,8 +1873,8 @@ document.getElementById("tiers").addEventListener("click", e => {
   updateSpinButtons();
 });
 
-document.getElementById("spin").addEventListener("click", spinSlots);
-document.getElementById("leverBtn").addEventListener("click", spinSlots);
+document.getElementById("spin").addEventListener("click", spinRevolvingReel);
+document.getElementById("leverBtn").addEventListener("click", spinRevolvingReel);
 
 document.getElementById("close").addEventListener("click", () => {
   document.getElementById("overlay").classList.remove("show");
@@ -1888,7 +1933,7 @@ document.getElementById("save").addEventListener("click", () => {
     document.getElementById("spinsLeft").textContent = spinsLeft;
     updateSpinButtons();
   }
-  initSlotReels();
+  initSingleReel();
   alert("تم حفظ الجوائز والنسب والباقات بنجاح.");
 });
 
@@ -1941,7 +1986,7 @@ document.getElementById("clearHallHistory").addEventListener("click", () => {
 document.getElementById("spinsLeft").textContent = spinsLeft;
 renderTiers();
 renderTierEditor();
-initSlotReels();
+initSingleReel();
 renderEditor();
 syncPlayerUI();
 renderHallHistory();
